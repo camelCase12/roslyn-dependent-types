@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Restore the console runner without pulling in the entire Roslyn solution. -->
+  <ItemGroup>
+    <PackageReference Include="xunit.runner.console" Version="2.9.3" IncludeAssets="none" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

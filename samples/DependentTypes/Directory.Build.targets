@@ -1,0 +1,2 @@
+<!-- Stop MSBuild from inheriting the compiler repository's Arcade targets. -->
+<Project />

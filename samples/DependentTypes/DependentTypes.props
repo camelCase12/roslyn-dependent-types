@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>preview</LangVersion>
+    <Features>$(Features);dependent-types</Features>
+    <UseSharedCompilation>false</UseSharedCompilation>
+    <CscToolPath>$(MSBuildThisFileDirectory)../../artifacts/bin/csc/Release/net10.0</CscToolPath>
+    <CscToolExe Condition="'$(OS)' != 'Windows_NT'">csc</CscToolExe>
+    <CscToolExe Condition="'$(OS)' == 'Windows_NT'">csc.exe</CscToolExe>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)runtime/DependentTypes.Runtime.csproj" />
+    <CustomAdditionalCompileInputs Include="$(CscToolPath)/Microsoft.CodeAnalysis.CSharp.dll" />
+  </ItemGroup>
+</Project>

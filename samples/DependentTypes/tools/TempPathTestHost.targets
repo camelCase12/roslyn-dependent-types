@@ -1,0 +1,8 @@
+<Project>
+  <!-- Only the SDK file-based helper launched by Roslyn's Linux temp path
+       tests needs this. It runs locally and is never published. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'TempPathTestHost.cs'">
+    <PublishAot>false</PublishAot>
+    <EnableRuntimePackDownload>false</EnableRuntimePackDownload>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,16 @@
+<Project>
+  <!-- Keep the clients independent of Roslyn's Arcade build. The runtime and
+       test harness are built by the SDK's original compiler. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- An unavailable audit feed should warn on offline builds. Keep
+         diagnostics for known vulnerable dependencies as errors. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900;NU1905</WarningsNotAsErrors>
+    <UseSharedCompilation>false</UseSharedCompilation>
+  </PropertyGroup>
+  <Import Project="DependentTypes.props"
+          Condition="'$(MSBuildProjectName)' != 'DependentTypes.Runtime' and '$(MSBuildProjectName)' != 'Stress' and '$(MSBuildProjectName)' != 'Runner'" />
+</Project>

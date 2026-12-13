@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RoslynPath>../../../../artifacts/bin/csc/Debug/net10.0</RoslynPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(RoslynPath)/Microsoft.CodeAnalysis.dll" />
+    <Reference Include="$(RoslynPath)/Microsoft.CodeAnalysis.CSharp.dll" />
+    <Compile Include="../../../../src/Compilers/Shared/ThrowingTraceListener.cs" Link="ThrowingTraceListener.cs" />
+    <ProjectReference Include="../../runtime/DependentTypes.Runtime.csproj" />
+  </ItemGroup>
+</Project>
