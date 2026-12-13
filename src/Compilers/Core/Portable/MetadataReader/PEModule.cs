@@ -1437,6 +1437,7 @@ namespace Microsoft.CodeAnalysis
                     nameof(CompilerFeatureRequiredFeatures.RequiredMembers) => CompilerFeatureRequiredFeatures.RequiredMembers,
                     nameof(CompilerFeatureRequiredFeatures.UserDefinedCompoundAssignmentOperators) => CompilerFeatureRequiredFeatures.UserDefinedCompoundAssignmentOperators,
                     nameof(CompilerFeatureRequiredFeatures.ClosedClasses) => CompilerFeatureRequiredFeatures.ClosedClasses,
+                    nameof(CompilerFeatureRequiredFeatures.DependentTypes) => CompilerFeatureRequiredFeatures.DependentTypes,
                     _ => CompilerFeatureRequiredFeatures.None,
                 };
         }

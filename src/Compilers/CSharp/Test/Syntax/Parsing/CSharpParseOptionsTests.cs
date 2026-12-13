@@ -82,7 +82,8 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests.Parsing
                 "InterceptorsNamespaces",
                 "PreprocessorSymbolNames",
                 "PreprocessorSymbols",
-                "SpecifiedLanguageVersion");
+                "SpecifiedLanguageVersion",
+                "SupportsDependentTypes");
         }
 
         [Fact]

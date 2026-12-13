@@ -76,12 +76,15 @@ namespace Microsoft.CodeAnalysis.CSharp
         /// </summary>
         public readonly bool HasTypeArgumentInferredFromFunctionType;
         public readonly bool Success;
+        public readonly ImmutableArray<TypeParameterDiagnosticInfo> ValueArgumentDiagnostics;
 
         public MethodTypeInferenceResult(
             bool success,
             ImmutableArray<TypeWithAnnotations> inferredTypeArguments,
-            bool hasTypeArgumentInferredFromFunctionType)
+            bool hasTypeArgumentInferredFromFunctionType,
+            ImmutableArray<TypeParameterDiagnosticInfo> valueArgumentDiagnostics = default)
         {
+            ValueArgumentDiagnostics = valueArgumentDiagnostics;
             this.Success = success;
             this.InferredTypeArguments = inferredTypeArguments;
             this.HasTypeArgumentInferredFromFunctionType = hasTypeArgumentInferredFromFunctionType;
@@ -292,7 +295,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             Debug.Assert(!arguments.IsDefault);
 
             // Early out: if the method has no formal parameters then we know that inference will fail.
-            if (formalParameterTypes.Length == 0)
+            if (formalParameterTypes.Length == 0 && !binder.Compilation.SupportsDependentTypes)
             {
                 return new MethodTypeInferenceResult(success: false, inferredTypeArguments: default, hasTypeArgumentInferredFromFunctionType: false);
 
@@ -568,11 +571,18 @@ namespace Microsoft.CodeAnalysis.CSharp
             // or there may be input parameters fixed to _unfixed_ method type variables.
             // Both of those scenarios are legal.)
 
+            return GetFixedTypeMap().SubstituteType(delegateOrFunctionPointerType).Type;
+        }
+
+        private TypeMap GetFixedTypeMap(bool useOriginalDefinitions = false)
+        {
             var fixedArguments = _methodTypeParameters.SelectAsArray(
                 static (typeParameter, i, self) => self.IsUnfixed(i) ? TypeWithAnnotations.Create(typeParameter) : self._fixedResults[i].Type,
                 this);
-            TypeMap typeMap = new TypeMap(_constructedContainingTypeOfMethod, _methodTypeParameters, fixedArguments);
-            return typeMap.SubstituteType(delegateOrFunctionPointerType).Type;
+            var parameters = useOriginalDefinitions
+                ? _methodTypeParameters.SelectAsArray(static parameter => parameter.OriginalDefinition)
+                : _methodTypeParameters;
+            return new TypeMap(_constructedContainingTypeOfMethod, parameters, fixedArguments);
         }
 
         ////////////////////////////////////////////////////////////////////////////////
@@ -589,8 +599,60 @@ namespace Microsoft.CodeAnalysis.CSharp
             // SPEC: bounds. The second phase may have to be repeated a number of times.
             InferTypeArgsFirstPhase(binder, ref useSiteInfo);
             bool success = InferTypeArgsSecondPhase(binder, ref useSiteInfo);
+            var diagnostics = !success && _compilation?.SupportsDependentTypes == true
+                ? GetValueArgumentDiagnostics(_compilation)
+                : default;
             var inferredTypeArguments = GetResults(out bool inferredFromFunctionType);
-            return new MethodTypeInferenceResult(success, inferredTypeArguments, inferredFromFunctionType);
+            return new MethodTypeInferenceResult(success, inferredTypeArguments, inferredFromFunctionType, diagnostics);
+        }
+
+        // Use the bounds collected by inference itself. They account for named arguments,
+        // extension receivers and nested types, and are only inspected after failure.
+        private ImmutableArray<TypeParameterDiagnosticInfo> GetValueArgumentDiagnostics(CSharpCompilation compilation)
+        {
+            for (int i = 0; i < _methodTypeParameters.Length; i++)
+            {
+                var parameter = _methodTypeParameters[i];
+                if (_exactBounds[i] is not { Count: > 1 } bounds ||
+                    ValueArgumentTypes.GetParameterKind(parameter) == ValueParameterKind.None)
+                {
+                    continue;
+                }
+
+                TypeSymbol? first = null;
+                foreach (var bound in bounds)
+                {
+                    if (bound.Type.IsErrorType())
+                        continue;
+
+                    first ??= bound.Type;
+                    if (!TypeSymbol.Equals(first, bound.Type, TypeCompareKind.AllIgnoreOptions))
+                    {
+                        var info = new CSDiagnosticInfo(ErrorCode.ERR_InconsistentDimension, parameter.Name, first, bound.Type);
+                        return ImmutableArray.Create(new TypeParameterDiagnosticInfo(parameter, new UseSiteInfo<AssemblySymbol>(info)));
+                    }
+                }
+            }
+
+            // An equality may be the only source of a result dimension. If it
+            // overflows or indexes past the end of a known shape, explain that
+            // failure instead of asking the caller to supply explicit arguments.
+            TypeMap? map = null;
+            for (int i = 0; i < _methodTypeParameters.Length; i++)
+            {
+                var parameter = _methodTypeParameters[i];
+                if (!IsUnfixed(i) || HasBound(i) || ValueArgumentTypes.GetParameterKind(parameter) != ValueParameterKind.Integer)
+                    continue;
+
+                foreach (var predicate in compilation.ValueArguments.GetConstraints(parameter).NullToEmpty())
+                {
+                    map ??= GetFixedTypeMap(useOriginalDefinitions: true);
+                    if (predicate.GetInferenceError(map) is { } error)
+                        return ImmutableArray.Create(new TypeParameterDiagnosticInfo(parameter, new UseSiteInfo<AssemblySymbol>(error)));
+                }
+            }
+
+            return default;
         }
 
         ////////////////////////////////////////////////////////////////////////////////
@@ -860,9 +922,63 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 return res;
             }
+            // A value parameter with no argument bounds can be determined by an
+            // equality once its inputs are known. Only forward evaluation is allowed.
+            if (_compilation?.SupportsDependentTypes == true && TryFixValueParameters())
+                return InferenceResult.MadeProgress;
+
             // SPEC: * Otherwise, we are unable to make progress and there are
             // SPEC:   unfixed parameters. Type inference fails.
             return InferenceResult.InferenceFailed;
+        }
+
+        private bool TryFixValueParameters()
+        {
+            TypeMap map = null;
+            bool progress = false;
+            for (int i = 0; i < _methodTypeParameters.Length; i++)
+            {
+                var parameter = _methodTypeParameters[i];
+                if (!IsUnfixed(i) || HasBound(i) || ValueArgumentTypes.GetParameterKind(parameter) != ValueParameterKind.Integer)
+                    continue;
+
+                var constraints = _compilation.ValueArguments.GetConstraints(parameter);
+                if (constraints.IsDefaultOrEmpty)
+                    continue;
+
+                // Predicates are decoded in terms of the original declaration, even
+                // for a method on a constructed receiver such as Vector<5>.Concat.
+                map ??= GetFixedTypeMap(useOriginalDefinitions: true);
+                foreach (var predicate in constraints)
+                {
+                    var (constant, variable) = predicate.InferValue(map);
+                    TypeSymbol integer;
+                    if (constant is int value)
+                    {
+                        var syntax = _arguments.IsEmpty ? CSharpSyntaxTree.Dummy.GetRoot() : _arguments[0].Syntax;
+                        integer = _compilation.ValueArguments.GetInteger(value, syntax, BindingDiagnosticBag.Discarded);
+                        if (integer.IsErrorType())
+                            continue;
+                    }
+                    else if (variable is not null && variable.OriginalDefinition.ContainingSymbol != parameter.OriginalDefinition.ContainingSymbol)
+                    {
+                        // Forward an enclosing parameter, never fix a variable to
+                        // itself or to another still-unfixed inference variable.
+                        integer = variable;
+                    }
+                    else
+                    {
+                        continue;
+                    }
+
+                    _fixedResults[i] = (TypeWithAnnotations.Create(integer), false);
+                    UpdateDependenciesAfterFix(i);
+                    progress = true;
+                    break;
+                }
+            }
+
+            return progress;
         }
 
         private void MakeOutputTypeInferences(Binder binder, ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo)
@@ -1031,7 +1147,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                         needsFixing[param] = true;
                         result = InferenceResult.MadeProgress;
                     }
-                    else if (!DependsOnAny(param))
+                    else if (!DependsOnAny(param) && !(_compilation?.SupportsDependentTypes == true &&
+                        ValueArgumentTypes.GetParameterKind(_methodTypeParameters[param]) == ValueParameterKind.Integer))
                     {
                         // No bounds and no dependencies. This type parameter cannot be fixed, so mark it as a failed inference.
                         _inferenceFailed[param] = true;

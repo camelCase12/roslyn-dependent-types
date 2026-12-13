@@ -399,6 +399,13 @@ namespace Microsoft.CodeAnalysis.CSharp
                 InternalSpecialType.System_Threading_Tasks_ValueTask_T);
         }
 
+        private ValueArgumentTypes? _lazyValueArguments;
+
+        internal ValueArgumentTypes ValueArguments
+            => InterlockedOperations.Initialize(ref _lazyValueArguments, static self => new ValueArgumentTypes(self), this);
+
+        internal bool SupportsDependentTypes { get; }
+
         internal bool IsFeatureTypeParameterInferenceFromConstraintsEnabled
         {
             get
@@ -580,6 +587,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             _options = options;
 
             this.LanguageVersion = CommonLanguageVersion(syntaxAndDeclarations.ExternalSyntaxTrees);
+            SupportsDependentTypes = LanguageVersion >= LanguageVersion.Preview && Feature(CodeAnalysis.Feature.DependentTypes) is not null;
 
             if (isSubmission)
             {

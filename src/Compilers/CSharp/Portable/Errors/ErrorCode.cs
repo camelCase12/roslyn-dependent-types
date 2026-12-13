@@ -2517,6 +2517,33 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         WRN_UninitializedNonNullableEvent = 9404,
 
+        ERR_ValueParameterType = 9405,
+        ERR_ValueArgumentRequired = 9406,
+        ERR_ValueParameterAsType = 9407,
+        ERR_ValueParameterConstraint = 9408,
+        ERR_ValueArgumentKind = 9409,
+        ERR_DependentTypesRuntime = 9410,
+        ERR_ShapePrefix = 9411,
+        ERR_ShapeRank = 9412,
+        ERR_InconsistentDimension = 9413,
+        ERR_InvalidShapeDimension = 9414,
+
+        ERR_InvalidValueConstraint = 9415,
+        ERR_ValueConstraintNotSatisfied = 9416,
+        ERR_ValueConstraintUnknown = 9417,
+        ERR_ValueConstraintEvaluation = 9418,
+        ERR_InvalidValueConstraintMetadata = 9419,
+
+        ERR_ValueOverrideMismatch = 9420,
+
+        ERR_OperatorDimensionMismatch = 9421,
+
+        ERR_ShapeIndexOutOfRange = 9422,
+
+        ERR_OpenValueExpression = 9423,
+
+        ERR_ExplicitValueRepresentation = 9424,
+
         // Note: you will need to do the following after adding errors:
         //  1) Update ErrorFacts.IsBuildOnlyDiagnostic (src/Compilers/CSharp/Portable/Errors/ErrorFacts.cs)
         //  2) Add message to CSharpResources.resx

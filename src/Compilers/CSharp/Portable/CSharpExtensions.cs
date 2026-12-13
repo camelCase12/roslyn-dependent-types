@@ -169,6 +169,28 @@ namespace Microsoft.CodeAnalysis.CSharp
 {
     public static class CSharpExtensions
     {
+        /// <summary>Identifies a value parameter without depending on its underlying runtime constraints.</summary>
+        public static ValueParameterKind GetValueParameterKind(this ITypeParameterSymbol parameter)
+            => parameter is Symbols.PublicModel.Symbol { UnderlyingSymbol: Symbols.TypeParameterSymbol symbol }
+                ? Symbols.ValueArgumentTypes.GetParameterKind(symbol)
+                : ValueParameterKind.None;
+
+        /// <summary>Reads an integer from a closed generic value argument. Returns false for an open parameter or ordinary type.</summary>
+        public static bool TryGetIntegerValue(this ITypeSymbol argument, out int value)
+        {
+            value = default;
+            return argument is Symbols.PublicModel.Symbol { UnderlyingSymbol: Symbols.TypeSymbol type } &&
+                Symbols.ValueArgumentTypes.TryGetInteger(type, out value);
+        }
+
+        /// <summary>Reads the dimensions of a closed shape argument in source order. Returns false if any dimension is unknown.</summary>
+        public static bool TryGetShapeValue(this ITypeSymbol argument, out ImmutableArray<int> dimensions)
+        {
+            dimensions = default;
+            return argument is Symbols.PublicModel.Symbol { UnderlyingSymbol: Symbols.TypeSymbol type } &&
+                Symbols.ValueArgumentTypes.TryGetShape(type, out dimensions);
+        }
+
         /// <summary>
         /// Determines if the given raw kind value belongs to the C# <see cref="SyntaxKind"/> enumeration.
         /// </summary>

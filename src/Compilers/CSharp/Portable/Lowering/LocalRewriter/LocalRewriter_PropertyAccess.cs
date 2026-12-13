@@ -19,6 +19,21 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         private BoundExpression VisitPropertyAccess(BoundPropertyAccess node, bool isLeftOfAssignment)
         {
+            // S.Length only needs the rank. Avoid materializing S's dimension
+            // storage, even on the first read. Bind normally first so the semantic
+            // model still sees ReadOnlySpan<int>.Length, and tolerate older runtimes.
+            if (!isLeftOfAssignment && !_inExpressionLambda &&
+                node.ReceiverOpt is BoundPropertyAccess { ValueParameter.ValueParameterKind: ValueParameterKind.Shape } shape &&
+                node.PropertySymbol.Name == "Length" && node.Type.SpecialType == SpecialType.System_Int32 &&
+                shape.PropertySymbol.ContainingType.GetMembers("Rank") is [PropertySymbol
+                {
+                    IsStatic: true, IsAbstract: true, RefKind: RefKind.None,
+                    Type.SpecialType: SpecialType.System_Int32, GetMethod.DeclaredAccessibility: Accessibility.Public
+                } rank])
+            {
+                return MakePropertyGetAccess(node.Syntax, VisitExpression(shape.ReceiverOpt), rank, oldNodeOpt: null);
+            }
+
             var rewrittenReceiverOpt = VisitExpression(node.ReceiverOpt);
             return MakePropertyAccess(node.Syntax, rewrittenReceiverOpt, node.PropertySymbol, node.ResultKind, node.Type, isLeftOfAssignment, node);
         }

@@ -409,6 +409,11 @@ namespace Microsoft.CodeAnalysis.CSharp
                 return this;
 
             BoundNode clone = MemberwiseClone();
+#if DEBUG
+            // Marking a checked initializer as erroneous (for example, const int x = N)
+            // keeps its access kind. Ordinary clones in CheckValue must still reset it.
+            clone.WasPropertyBackingFieldAccessChecked = WasPropertyBackingFieldAccessChecked;
+#endif
             clone.HasErrors = true;
             return clone;
         }

@@ -948,5 +948,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         WithElement = 9081,
 
         UnionDeclaration = 9082,
+        ValueTypeArgument = 9083,
+        ValueConstraint = 9084,
     }
 }

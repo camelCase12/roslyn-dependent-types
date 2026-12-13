@@ -22,6 +22,9 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
         private static Syntax.InternalSyntax.TypeArgumentListSyntax GenerateTypeArgumentList()
             => InternalSyntaxFactory.TypeArgumentList(InternalSyntaxFactory.Token(SyntaxKind.LessThanToken), new Microsoft.CodeAnalysis.Syntax.InternalSyntax.SeparatedSyntaxList<Syntax.InternalSyntax.TypeSyntax>(), InternalSyntaxFactory.Token(SyntaxKind.GreaterThanToken));
 
+        private static Syntax.InternalSyntax.ValueTypeArgumentSyntax GenerateValueTypeArgument()
+            => InternalSyntaxFactory.ValueTypeArgument(GenerateIdentifierName());
+
         private static Syntax.InternalSyntax.AliasQualifiedNameSyntax GenerateAliasQualifiedName()
             => InternalSyntaxFactory.AliasQualifiedName(GenerateIdentifierName(), InternalSyntaxFactory.Token(SyntaxKind.ColonColonToken), GenerateIdentifierName());
 
@@ -503,7 +506,7 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             => InternalSyntaxFactory.TypeParameterList(InternalSyntaxFactory.Token(SyntaxKind.LessThanToken), new Microsoft.CodeAnalysis.Syntax.InternalSyntax.SeparatedSyntaxList<Syntax.InternalSyntax.TypeParameterSyntax>(), InternalSyntaxFactory.Token(SyntaxKind.GreaterThanToken));
 
         private static Syntax.InternalSyntax.TypeParameterSyntax GenerateTypeParameter()
-            => InternalSyntaxFactory.TypeParameter(new Microsoft.CodeAnalysis.Syntax.InternalSyntax.SyntaxList<Syntax.InternalSyntax.AttributeListSyntax>(), null, InternalSyntaxFactory.Identifier("Identifier"));
+            => InternalSyntaxFactory.TypeParameter(new Microsoft.CodeAnalysis.Syntax.InternalSyntax.SyntaxList<Syntax.InternalSyntax.AttributeListSyntax>(), null, null, null, InternalSyntaxFactory.Identifier("Identifier"));
 
         private static Syntax.InternalSyntax.ClassDeclarationSyntax GenerateClassDeclaration()
             => InternalSyntaxFactory.ClassDeclaration(new Microsoft.CodeAnalysis.Syntax.InternalSyntax.SyntaxList<Syntax.InternalSyntax.AttributeListSyntax>(), new Microsoft.CodeAnalysis.Syntax.InternalSyntax.SyntaxList<Syntax.InternalSyntax.SyntaxToken>(), InternalSyntaxFactory.Token(SyntaxKind.ClassKeyword), InternalSyntaxFactory.Identifier("Identifier"), null, null, null, new Microsoft.CodeAnalysis.Syntax.InternalSyntax.SyntaxList<Syntax.InternalSyntax.TypeParameterConstraintClauseSyntax>(), null, new Microsoft.CodeAnalysis.Syntax.InternalSyntax.SyntaxList<Syntax.InternalSyntax.MemberDeclarationSyntax>(), null, null);
@@ -542,7 +545,10 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             => InternalSyntaxFactory.PrimaryConstructorBaseType(GenerateIdentifierName(), GenerateArgumentList());
 
         private static Syntax.InternalSyntax.TypeParameterConstraintClauseSyntax GenerateTypeParameterConstraintClause()
-            => InternalSyntaxFactory.TypeParameterConstraintClause(InternalSyntaxFactory.Token(SyntaxKind.WhereKeyword), GenerateIdentifierName(), InternalSyntaxFactory.Token(SyntaxKind.ColonToken), new Microsoft.CodeAnalysis.Syntax.InternalSyntax.SeparatedSyntaxList<Syntax.InternalSyntax.TypeParameterConstraintSyntax>());
+            => InternalSyntaxFactory.TypeParameterConstraintClause(InternalSyntaxFactory.Token(SyntaxKind.WhereKeyword), GenerateIdentifierName(), null, new Microsoft.CodeAnalysis.Syntax.InternalSyntax.SeparatedSyntaxList<Syntax.InternalSyntax.TypeParameterConstraintSyntax>());
+
+        private static Syntax.InternalSyntax.ValueConstraintSyntax GenerateValueConstraint()
+            => InternalSyntaxFactory.ValueConstraint(null, null, null, null, null, InternalSyntaxFactory.Token(SyntaxKind.EqualsEqualsToken), GenerateIdentifierName());
 
         private static Syntax.InternalSyntax.ConstructorConstraintSyntax GenerateConstructorConstraint()
             => InternalSyntaxFactory.ConstructorConstraint(InternalSyntaxFactory.Token(SyntaxKind.NewKeyword), InternalSyntaxFactory.Token(SyntaxKind.OpenParenToken), InternalSyntaxFactory.Token(SyntaxKind.CloseParenToken));
@@ -803,6 +809,16 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             Assert.Equal(SyntaxKind.LessThanToken, node.LessThanToken.Kind);
             Assert.Equal(default, node.Arguments);
             Assert.Equal(SyntaxKind.GreaterThanToken, node.GreaterThanToken.Kind);
+
+            AttachAndCheckDiagnostics(node);
+        }
+
+        [Fact]
+        public void TestValueTypeArgumentFactoryAndProperties()
+        {
+            var node = GenerateValueTypeArgument();
+
+            Assert.NotNull(node.Expression);
 
             AttachAndCheckDiagnostics(node);
         }
@@ -2796,6 +2812,8 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
 
             Assert.Equal(default, node.AttributeLists);
             Assert.Null(node.VarianceKeyword);
+            Assert.Null(node.ConstKeyword);
+            Assert.Null(node.Type);
             Assert.Equal(SyntaxKind.IdentifierToken, node.Identifier.Kind);
 
             AttachAndCheckDiagnostics(node);
@@ -3014,8 +3032,24 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
 
             Assert.Equal(SyntaxKind.WhereKeyword, node.WhereKeyword.Kind);
             Assert.NotNull(node.Name);
-            Assert.Equal(SyntaxKind.ColonToken, node.ColonToken.Kind);
+            Assert.Null(node.ColonToken);
             Assert.Equal(default, node.Constraints);
+
+            AttachAndCheckDiagnostics(node);
+        }
+
+        [Fact]
+        public void TestValueConstraintFactoryAndProperties()
+        {
+            var node = GenerateValueConstraint();
+
+            Assert.Null(node.DotToken);
+            Assert.Null(node.MemberName);
+            Assert.Null(node.ArgumentList);
+            Assert.Null(node.ArithmeticOperatorToken);
+            Assert.Null(node.Operand);
+            Assert.Equal(SyntaxKind.EqualsEqualsToken, node.OperatorToken.Kind);
+            Assert.NotNull(node.Right);
 
             AttachAndCheckDiagnostics(node);
         }
@@ -4088,6 +4122,32 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
         public void TestTypeArgumentListIdentityRewriter()
         {
             var oldNode = GenerateTypeArgumentList();
+            var rewriter = new IdentityRewriter();
+            var newNode = rewriter.Visit(oldNode);
+
+            Assert.Same(oldNode, newNode);
+        }
+
+        [Fact]
+        public void TestValueTypeArgumentTokenDeleteRewriter()
+        {
+            var oldNode = GenerateValueTypeArgument();
+            var rewriter = new TokenDeleteRewriter();
+            var newNode = rewriter.Visit(oldNode);
+
+            if(!oldNode.IsMissing)
+            {
+                Assert.NotEqual(oldNode, newNode);
+            }
+
+            Assert.NotNull(newNode);
+            Assert.True(newNode.IsMissing, "No tokens => missing");
+        }
+
+        [Fact]
+        public void TestValueTypeArgumentIdentityRewriter()
+        {
+            var oldNode = GenerateValueTypeArgument();
             var rewriter = new IdentityRewriter();
             var newNode = rewriter.Visit(oldNode);
 
@@ -8619,6 +8679,32 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
         }
 
         [Fact]
+        public void TestValueConstraintTokenDeleteRewriter()
+        {
+            var oldNode = GenerateValueConstraint();
+            var rewriter = new TokenDeleteRewriter();
+            var newNode = rewriter.Visit(oldNode);
+
+            if(!oldNode.IsMissing)
+            {
+                Assert.NotEqual(oldNode, newNode);
+            }
+
+            Assert.NotNull(newNode);
+            Assert.True(newNode.IsMissing, "No tokens => missing");
+        }
+
+        [Fact]
+        public void TestValueConstraintIdentityRewriter()
+        {
+            var oldNode = GenerateValueConstraint();
+            var rewriter = new IdentityRewriter();
+            var newNode = rewriter.Visit(oldNode);
+
+            Assert.Same(oldNode, newNode);
+        }
+
+        [Fact]
         public void TestConstructorConstraintTokenDeleteRewriter()
         {
             var oldNode = GenerateConstructorConstraint();
@@ -10507,6 +10593,9 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
         private static TypeArgumentListSyntax GenerateTypeArgumentList()
             => SyntaxFactory.TypeArgumentList(SyntaxFactory.Token(SyntaxKind.LessThanToken), new SeparatedSyntaxList<TypeSyntax>(), SyntaxFactory.Token(SyntaxKind.GreaterThanToken));
 
+        private static ValueTypeArgumentSyntax GenerateValueTypeArgument()
+            => SyntaxFactory.ValueTypeArgument(GenerateIdentifierName());
+
         private static AliasQualifiedNameSyntax GenerateAliasQualifiedName()
             => SyntaxFactory.AliasQualifiedName(GenerateIdentifierName(), SyntaxFactory.Token(SyntaxKind.ColonColonToken), GenerateIdentifierName());
 
@@ -10988,7 +11077,7 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             => SyntaxFactory.TypeParameterList(SyntaxFactory.Token(SyntaxKind.LessThanToken), new SeparatedSyntaxList<TypeParameterSyntax>(), SyntaxFactory.Token(SyntaxKind.GreaterThanToken));
 
         private static TypeParameterSyntax GenerateTypeParameter()
-            => SyntaxFactory.TypeParameter(new SyntaxList<AttributeListSyntax>(), default(SyntaxToken), SyntaxFactory.Identifier("Identifier"));
+            => SyntaxFactory.TypeParameter(new SyntaxList<AttributeListSyntax>(), default(SyntaxToken), default(SyntaxToken), default(TypeSyntax), SyntaxFactory.Identifier("Identifier"));
 
         private static ClassDeclarationSyntax GenerateClassDeclaration()
             => SyntaxFactory.ClassDeclaration(new SyntaxList<AttributeListSyntax>(), new SyntaxTokenList(), SyntaxFactory.Token(SyntaxKind.ClassKeyword), SyntaxFactory.Identifier("Identifier"), default(TypeParameterListSyntax), default(ParameterListSyntax), default(BaseListSyntax), new SyntaxList<TypeParameterConstraintClauseSyntax>(), default(SyntaxToken), new SyntaxList<MemberDeclarationSyntax>(), default(SyntaxToken), default(SyntaxToken));
@@ -11027,7 +11116,10 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             => SyntaxFactory.PrimaryConstructorBaseType(GenerateIdentifierName(), GenerateArgumentList());
 
         private static TypeParameterConstraintClauseSyntax GenerateTypeParameterConstraintClause()
-            => SyntaxFactory.TypeParameterConstraintClause(SyntaxFactory.Token(SyntaxKind.WhereKeyword), GenerateIdentifierName(), SyntaxFactory.Token(SyntaxKind.ColonToken), new SeparatedSyntaxList<TypeParameterConstraintSyntax>());
+            => SyntaxFactory.TypeParameterConstraintClause(SyntaxFactory.Token(SyntaxKind.WhereKeyword), GenerateIdentifierName(), default(SyntaxToken), new SeparatedSyntaxList<TypeParameterConstraintSyntax>());
+
+        private static ValueConstraintSyntax GenerateValueConstraint()
+            => SyntaxFactory.ValueConstraint(default(SyntaxToken), default(SyntaxToken), default(BaseArgumentListSyntax), default(SyntaxToken), default(ExpressionSyntax), SyntaxFactory.Token(SyntaxKind.EqualsEqualsToken), GenerateIdentifierName());
 
         private static ConstructorConstraintSyntax GenerateConstructorConstraint()
             => SyntaxFactory.ConstructorConstraint(SyntaxFactory.Token(SyntaxKind.NewKeyword), SyntaxFactory.Token(SyntaxKind.OpenParenToken), SyntaxFactory.Token(SyntaxKind.CloseParenToken));
@@ -11292,6 +11384,17 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             Assert.Equal(default, node.Arguments);
             Assert.Equal(SyntaxKind.GreaterThanToken, node.GreaterThanToken.Kind());
             var newNode = node.WithLessThanToken(node.LessThanToken).WithArguments(node.Arguments).WithGreaterThanToken(node.GreaterThanToken);
+            Assert.Equal(node, newNode);
+            AssertTokenPropertiesAreChildren(node);
+        }
+
+        [Fact]
+        public void TestValueTypeArgumentFactoryAndProperties()
+        {
+            var node = GenerateValueTypeArgument();
+
+            Assert.NotNull(node.Expression);
+            var newNode = node.WithExpression(node.Expression);
             Assert.Equal(node, newNode);
             AssertTokenPropertiesAreChildren(node);
         }
@@ -13445,8 +13548,10 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
 
             Assert.Equal(default, node.AttributeLists);
             Assert.Equal(SyntaxKind.None, node.VarianceKeyword.Kind());
+            Assert.Equal(SyntaxKind.None, node.ConstKeyword.Kind());
+            Assert.Null(node.Type);
             Assert.Equal(SyntaxKind.IdentifierToken, node.Identifier.Kind());
-            var newNode = node.WithAttributeLists(node.AttributeLists).WithVarianceKeyword(node.VarianceKeyword).WithIdentifier(node.Identifier);
+            var newNode = node.WithAttributeLists(node.AttributeLists).WithVarianceKeyword(node.VarianceKeyword).WithConstKeyword(node.ConstKeyword).WithType(node.Type).WithIdentifier(node.Identifier);
             Assert.Equal(node, newNode);
             AssertTokenPropertiesAreChildren(node);
         }
@@ -13676,9 +13781,26 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
 
             Assert.Equal(SyntaxKind.WhereKeyword, node.WhereKeyword.Kind());
             Assert.NotNull(node.Name);
-            Assert.Equal(SyntaxKind.ColonToken, node.ColonToken.Kind());
+            Assert.Equal(SyntaxKind.None, node.ColonToken.Kind());
             Assert.Equal(default, node.Constraints);
             var newNode = node.WithWhereKeyword(node.WhereKeyword).WithName(node.Name).WithColonToken(node.ColonToken).WithConstraints(node.Constraints);
+            Assert.Equal(node, newNode);
+            AssertTokenPropertiesAreChildren(node);
+        }
+
+        [Fact]
+        public void TestValueConstraintFactoryAndProperties()
+        {
+            var node = GenerateValueConstraint();
+
+            Assert.Equal(SyntaxKind.None, node.DotToken.Kind());
+            Assert.Equal(SyntaxKind.None, node.MemberName.Kind());
+            Assert.Null(node.ArgumentList);
+            Assert.Equal(SyntaxKind.None, node.ArithmeticOperatorToken.Kind());
+            Assert.Null(node.Operand);
+            Assert.Equal(SyntaxKind.EqualsEqualsToken, node.OperatorToken.Kind());
+            Assert.NotNull(node.Right);
+            var newNode = node.WithDotToken(node.DotToken).WithMemberName(node.MemberName).WithArgumentList(node.ArgumentList).WithArithmeticOperatorToken(node.ArithmeticOperatorToken).WithOperand(node.Operand).WithOperatorToken(node.OperatorToken).WithRight(node.Right);
             Assert.Equal(node, newNode);
             AssertTokenPropertiesAreChildren(node);
         }
@@ -14844,6 +14966,32 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
         public void TestTypeArgumentListIdentityRewriter()
         {
             var oldNode = GenerateTypeArgumentList();
+            var rewriter = new IdentityRewriter();
+            var newNode = rewriter.Visit(oldNode);
+
+            Assert.Same(oldNode, newNode);
+        }
+
+        [Fact]
+        public void TestValueTypeArgumentTokenDeleteRewriter()
+        {
+            var oldNode = GenerateValueTypeArgument();
+            var rewriter = new TokenDeleteRewriter();
+            var newNode = rewriter.Visit(oldNode);
+
+            if(!oldNode.IsMissing)
+            {
+                Assert.NotEqual(oldNode, newNode);
+            }
+
+            Assert.NotNull(newNode);
+            Assert.True(newNode.IsMissing, "No tokens => missing");
+        }
+
+        [Fact]
+        public void TestValueTypeArgumentIdentityRewriter()
+        {
+            var oldNode = GenerateValueTypeArgument();
             var rewriter = new IdentityRewriter();
             var newNode = rewriter.Visit(oldNode);
 
@@ -19368,6 +19516,32 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
         public void TestTypeParameterConstraintClauseIdentityRewriter()
         {
             var oldNode = GenerateTypeParameterConstraintClause();
+            var rewriter = new IdentityRewriter();
+            var newNode = rewriter.Visit(oldNode);
+
+            Assert.Same(oldNode, newNode);
+        }
+
+        [Fact]
+        public void TestValueConstraintTokenDeleteRewriter()
+        {
+            var oldNode = GenerateValueConstraint();
+            var rewriter = new TokenDeleteRewriter();
+            var newNode = rewriter.Visit(oldNode);
+
+            if(!oldNode.IsMissing)
+            {
+                Assert.NotEqual(oldNode, newNode);
+            }
+
+            Assert.NotNull(newNode);
+            Assert.True(newNode.IsMissing, "No tokens => missing");
+        }
+
+        [Fact]
+        public void TestValueConstraintIdentityRewriter()
+        {
+            var oldNode = GenerateValueConstraint();
             var rewriter = new IdentityRewriter();
             var newNode = rewriter.Visit(oldNode);
 

@@ -14,6 +14,10 @@ namespace Microsoft.CodeAnalysis.CSharp
     {
         public readonly ArrayBuilder<BinaryOperatorAnalysisResult> Results;
 
+        // An extension operator can fail dimension inference before a constructed
+        // candidate exists. Retain that failure for diagnostics only.
+        public DiagnosticInfo ValueArgumentError;
+
         private BinaryOperatorOverloadResolutionResult()
         {
             this.Results = new ArrayBuilder<BinaryOperatorAnalysisResult>(10);
@@ -135,6 +139,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         public void Clear()
         {
             this.Results.Clear();
+            ValueArgumentError = null;
         }
 
         public static readonly ObjectPool<BinaryOperatorOverloadResolutionResult> Pool = CreatePool();

@@ -217,6 +217,9 @@ namespace Microsoft.CodeAnalysis.CSharp
         internal void EnumerateAllExtensionMembersInSingleBinder(ArrayBuilder<SingleLookupResult> result,
             string? name, int arity, LookupOptions options, Binder originalBinder, ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo, ref CompoundUseSiteInfo<AssemblySymbol> classicExtensionUseSiteInfo)
         {
+            if (arity > 0 && originalBinder.Compilation.SupportsDependentTypes)
+                options |= LookupOptions.InferExtensionReceiver;
+
             var extensionCandidates = ArrayBuilder<Symbol>.GetInstance();
             this.GetAllExtensionCandidatesInSingleBinder(extensionCandidates, name, alternativeName: null, arity, options, originalBinder);
 
@@ -247,6 +250,9 @@ namespace Microsoft.CodeAnalysis.CSharp
             ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo)
         {
             PooledHashSet<MethodSymbol>? implementationsToShadow = null;
+
+            if (arity > 0 && originalBinder.Compilation.SupportsDependentTypes)
+                options |= LookupOptions.InferExtensionReceiver;
 
             var extensionCandidates = ArrayBuilder<Symbol>.GetInstance();
             this.GetAllExtensionCandidatesInSingleBinder(extensionCandidates, name, alternativeName: null, arity, options, originalBinder);
@@ -279,6 +285,12 @@ namespace Microsoft.CodeAnalysis.CSharp
         // Looks up a member of given name and arity in a particular type.
         protected void LookupMembersInType(LookupResult result, TypeSymbol type, string name, int arity, ConsList<TypeSymbol> basesBeingResolved, LookupOptions options, Binder originalBinder, bool diagnose, ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo)
         {
+            if (basesBeingResolved is null && originalBinder.Flags.Includes(BinderFlags.SuppressConstraintChecks) &&
+                originalBinder.Compilation.SupportsDependentTypes)
+            {
+                basesBeingResolved = originalBinder.GetValueArgumentBases();
+            }
+
             switch (type.TypeKind)
             {
                 case TypeKind.TypeParameter:
@@ -1398,6 +1410,12 @@ symIsHidden:;
             {
                 return nsOrType.GetTypeMembers(name).Cast<NamedTypeSymbol, Symbol>();
             }
+            else if (nsOrType is SourceMemberContainerTypeSymbol { IsStatic: true } container &&
+                originalBinder.Compilation.SupportsDependentTypes && s_valueArgumentsInProgress is not null &&
+                originalBinder.ContainingMemberOrLambda?.ContainingType?.IsExtension == true)
+            {
+                return container.GetValueArgumentMembers(name);
+            }
             else if (nsOrType.Kind == SymbolKind.NamedType && originalBinder.IsEarlyAttributeBinder)
             {
                 return ((NamedTypeSymbol)nsOrType).GetEarlyAttributeDecodingMembers(name);
@@ -1899,7 +1917,10 @@ symIsHidden:;
                     if (arity != 0 || (options & LookupOptions.AllMethodsOnArityZero) == 0)
                     {
                         MethodSymbol method = (MethodSymbol)symbol;
-                        if (method.GetMemberArityIncludingExtension() != arity)
+                        if (method.GetMemberArityIncludingExtension() != arity &&
+                            !((options & LookupOptions.InferExtensionReceiver) != 0 && !method.IsStatic &&
+                              method.Arity == arity && method.IsExtensionBlockMember() &&
+                              method.TypeParameters.Any(static p => ValueArgumentTypes.GetParameterKind(p) != ValueParameterKind.None)))
                         {
                             if (method.Arity == 0)
                             {

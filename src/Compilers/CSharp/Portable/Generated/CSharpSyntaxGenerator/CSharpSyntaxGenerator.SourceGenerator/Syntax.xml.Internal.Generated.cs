@@ -373,6 +373,70 @@ internal sealed partial class TypeArgumentListSyntax : CSharpSyntaxNode
         => new TypeArgumentListSyntax(this.Kind, this.lessThanToken, this.arguments, this.greaterThanToken, GetDiagnostics(), annotations);
 }
 
+/// <summary>A value in a generic argument list, such as 3 or [2, 3].</summary>
+internal sealed partial class ValueTypeArgumentSyntax : TypeSyntax
+{
+    internal readonly ExpressionSyntax expression;
+
+    internal ValueTypeArgumentSyntax(SyntaxKind kind, ExpressionSyntax expression, DiagnosticInfo[]? diagnostics, SyntaxAnnotation[]? annotations)
+      : base(kind, diagnostics, annotations)
+    {
+        this.SlotCount = 1;
+        this.AdjustFlagsAndWidth(expression);
+        this.expression = expression;
+    }
+
+    internal ValueTypeArgumentSyntax(SyntaxKind kind, ExpressionSyntax expression, SyntaxFactoryContext context)
+      : base(kind)
+    {
+        this.SetFactoryContext(context);
+        this.SlotCount = 1;
+        this.AdjustFlagsAndWidth(expression);
+        this.expression = expression;
+    }
+
+    internal ValueTypeArgumentSyntax(SyntaxKind kind, ExpressionSyntax expression)
+      : base(kind)
+    {
+        this.SlotCount = 1;
+        this.AdjustFlagsAndWidth(expression);
+        this.expression = expression;
+    }
+
+    public ExpressionSyntax Expression => this.expression;
+
+    internal override GreenNode? GetSlot(int index)
+        => index == 0 ? this.expression : null;
+
+    internal override SyntaxNode CreateRed(SyntaxNode? parent, int position) => new CSharp.Syntax.ValueTypeArgumentSyntax(this, parent, position);
+
+    public override void Accept(CSharpSyntaxVisitor visitor) => visitor.VisitValueTypeArgument(this);
+    public override TResult Accept<TResult>(CSharpSyntaxVisitor<TResult> visitor) => visitor.VisitValueTypeArgument(this);
+
+    public ValueTypeArgumentSyntax Update(ExpressionSyntax expression)
+    {
+        if (expression != this.Expression)
+        {
+            var newNode = SyntaxFactory.ValueTypeArgument(expression);
+            var diags = GetDiagnostics();
+            if (diags?.Length > 0)
+                newNode = newNode.WithDiagnosticsGreen(diags);
+            var annotations = GetAnnotations();
+            if (annotations?.Length > 0)
+                newNode = newNode.WithAnnotationsGreen(annotations);
+            return newNode;
+        }
+
+        return this;
+    }
+
+    internal override GreenNode SetDiagnostics(DiagnosticInfo[]? diagnostics)
+        => new ValueTypeArgumentSyntax(this.Kind, this.expression, diagnostics, GetAnnotations());
+
+    internal override GreenNode SetAnnotations(SyntaxAnnotation[]? annotations)
+        => new ValueTypeArgumentSyntax(this.Kind, this.expression, GetDiagnostics(), annotations);
+}
+
 /// <summary>Class which represents the syntax node for alias qualified name.</summary>
 internal sealed partial class AliasQualifiedNameSyntax : NameSyntax
 {
@@ -16606,12 +16670,14 @@ internal sealed partial class TypeParameterSyntax : CSharpSyntaxNode
 {
     internal readonly GreenNode? attributeLists;
     internal readonly SyntaxToken? varianceKeyword;
+    internal readonly SyntaxToken? constKeyword;
+    internal readonly TypeSyntax? type;
     internal readonly SyntaxToken identifier;
 
-    internal TypeParameterSyntax(SyntaxKind kind, GreenNode? attributeLists, SyntaxToken? varianceKeyword, SyntaxToken identifier, DiagnosticInfo[]? diagnostics, SyntaxAnnotation[]? annotations)
+    internal TypeParameterSyntax(SyntaxKind kind, GreenNode? attributeLists, SyntaxToken? varianceKeyword, SyntaxToken? constKeyword, TypeSyntax? type, SyntaxToken identifier, DiagnosticInfo[]? diagnostics, SyntaxAnnotation[]? annotations)
       : base(kind, diagnostics, annotations)
     {
-        this.SlotCount = 3;
+        this.SlotCount = 5;
         if (attributeLists != null)
         {
             this.AdjustFlagsAndWidth(attributeLists);
@@ -16622,15 +16688,25 @@ internal sealed partial class TypeParameterSyntax : CSharpSyntaxNode
             this.AdjustFlagsAndWidth(varianceKeyword);
             this.varianceKeyword = varianceKeyword;
         }
+        if (constKeyword != null)
+        {
+            this.AdjustFlagsAndWidth(constKeyword);
+            this.constKeyword = constKeyword;
+        }
+        if (type != null)
+        {
+            this.AdjustFlagsAndWidth(type);
+            this.type = type;
+        }
         this.AdjustFlagsAndWidth(identifier);
         this.identifier = identifier;
     }
 
-    internal TypeParameterSyntax(SyntaxKind kind, GreenNode? attributeLists, SyntaxToken? varianceKeyword, SyntaxToken identifier, SyntaxFactoryContext context)
+    internal TypeParameterSyntax(SyntaxKind kind, GreenNode? attributeLists, SyntaxToken? varianceKeyword, SyntaxToken? constKeyword, TypeSyntax? type, SyntaxToken identifier, SyntaxFactoryContext context)
       : base(kind)
     {
         this.SetFactoryContext(context);
-        this.SlotCount = 3;
+        this.SlotCount = 5;
         if (attributeLists != null)
         {
             this.AdjustFlagsAndWidth(attributeLists);
@@ -16640,15 +16716,25 @@ internal sealed partial class TypeParameterSyntax : CSharpSyntaxNode
         {
             this.AdjustFlagsAndWidth(varianceKeyword);
             this.varianceKeyword = varianceKeyword;
+        }
+        if (constKeyword != null)
+        {
+            this.AdjustFlagsAndWidth(constKeyword);
+            this.constKeyword = constKeyword;
+        }
+        if (type != null)
+        {
+            this.AdjustFlagsAndWidth(type);
+            this.type = type;
         }
         this.AdjustFlagsAndWidth(identifier);
         this.identifier = identifier;
     }
 
-    internal TypeParameterSyntax(SyntaxKind kind, GreenNode? attributeLists, SyntaxToken? varianceKeyword, SyntaxToken identifier)
+    internal TypeParameterSyntax(SyntaxKind kind, GreenNode? attributeLists, SyntaxToken? varianceKeyword, SyntaxToken? constKeyword, TypeSyntax? type, SyntaxToken identifier)
       : base(kind)
     {
-        this.SlotCount = 3;
+        this.SlotCount = 5;
         if (attributeLists != null)
         {
             this.AdjustFlagsAndWidth(attributeLists);
@@ -16658,6 +16744,16 @@ internal sealed partial class TypeParameterSyntax : CSharpSyntaxNode
         {
             this.AdjustFlagsAndWidth(varianceKeyword);
             this.varianceKeyword = varianceKeyword;
+        }
+        if (constKeyword != null)
+        {
+            this.AdjustFlagsAndWidth(constKeyword);
+            this.constKeyword = constKeyword;
+        }
+        if (type != null)
+        {
+            this.AdjustFlagsAndWidth(type);
+            this.type = type;
         }
         this.AdjustFlagsAndWidth(identifier);
         this.identifier = identifier;
@@ -16666,6 +16762,9 @@ internal sealed partial class TypeParameterSyntax : CSharpSyntaxNode
     /// <summary>Gets the attribute declaration list.</summary>
     public CoreSyntax.SyntaxList<AttributeListSyntax> AttributeLists => new CoreSyntax.SyntaxList<AttributeListSyntax>(this.attributeLists);
     public SyntaxToken? VarianceKeyword => this.varianceKeyword;
+    public SyntaxToken? ConstKeyword => this.constKeyword;
+    /// <summary>The declared type of a value parameter, or null for an ordinary type parameter.</summary>
+    public TypeSyntax? Type => this.type;
     /// <summary>Gets the identifier.</summary>
     public SyntaxToken Identifier => this.identifier;
 
@@ -16674,7 +16773,9 @@ internal sealed partial class TypeParameterSyntax : CSharpSyntaxNode
         {
             0 => this.attributeLists,
             1 => this.varianceKeyword,
-            2 => this.identifier,
+            2 => this.constKeyword,
+            3 => this.type,
+            4 => this.identifier,
             _ => null,
         };
 
@@ -16683,11 +16784,11 @@ internal sealed partial class TypeParameterSyntax : CSharpSyntaxNode
     public override void Accept(CSharpSyntaxVisitor visitor) => visitor.VisitTypeParameter(this);
     public override TResult Accept<TResult>(CSharpSyntaxVisitor<TResult> visitor) => visitor.VisitTypeParameter(this);
 
-    public TypeParameterSyntax Update(CoreSyntax.SyntaxList<AttributeListSyntax> attributeLists, SyntaxToken varianceKeyword, SyntaxToken identifier)
+    public TypeParameterSyntax Update(CoreSyntax.SyntaxList<AttributeListSyntax> attributeLists, SyntaxToken varianceKeyword, SyntaxToken constKeyword, TypeSyntax type, SyntaxToken identifier)
     {
-        if (attributeLists != this.AttributeLists || varianceKeyword != this.VarianceKeyword || identifier != this.Identifier)
+        if (attributeLists != this.AttributeLists || varianceKeyword != this.VarianceKeyword || constKeyword != this.ConstKeyword || type != this.Type || identifier != this.Identifier)
         {
-            var newNode = SyntaxFactory.TypeParameter(attributeLists, varianceKeyword, identifier);
+            var newNode = SyntaxFactory.TypeParameter(attributeLists, varianceKeyword, constKeyword, type, identifier);
             var diags = GetDiagnostics();
             if (diags?.Length > 0)
                 newNode = newNode.WithDiagnosticsGreen(diags);
@@ -16701,10 +16802,10 @@ internal sealed partial class TypeParameterSyntax : CSharpSyntaxNode
     }
 
     internal override GreenNode SetDiagnostics(DiagnosticInfo[]? diagnostics)
-        => new TypeParameterSyntax(this.Kind, this.attributeLists, this.varianceKeyword, this.identifier, diagnostics, GetAnnotations());
+        => new TypeParameterSyntax(this.Kind, this.attributeLists, this.varianceKeyword, this.constKeyword, this.type, this.identifier, diagnostics, GetAnnotations());
 
     internal override GreenNode SetAnnotations(SyntaxAnnotation[]? annotations)
-        => new TypeParameterSyntax(this.Kind, this.attributeLists, this.varianceKeyword, this.identifier, GetDiagnostics(), annotations);
+        => new TypeParameterSyntax(this.Kind, this.attributeLists, this.varianceKeyword, this.constKeyword, this.type, this.identifier, GetDiagnostics(), annotations);
 }
 
 /// <summary>Base class for type declaration syntax.</summary>
@@ -19057,10 +19158,10 @@ internal sealed partial class TypeParameterConstraintClauseSyntax : CSharpSyntax
 {
     internal readonly SyntaxToken whereKeyword;
     internal readonly IdentifierNameSyntax name;
-    internal readonly SyntaxToken colonToken;
+    internal readonly SyntaxToken? colonToken;
     internal readonly GreenNode? constraints;
 
-    internal TypeParameterConstraintClauseSyntax(SyntaxKind kind, SyntaxToken whereKeyword, IdentifierNameSyntax name, SyntaxToken colonToken, GreenNode? constraints, DiagnosticInfo[]? diagnostics, SyntaxAnnotation[]? annotations)
+    internal TypeParameterConstraintClauseSyntax(SyntaxKind kind, SyntaxToken whereKeyword, IdentifierNameSyntax name, SyntaxToken? colonToken, GreenNode? constraints, DiagnosticInfo[]? diagnostics, SyntaxAnnotation[]? annotations)
       : base(kind, diagnostics, annotations)
     {
         this.SlotCount = 4;
@@ -19068,8 +19169,11 @@ internal sealed partial class TypeParameterConstraintClauseSyntax : CSharpSyntax
         this.whereKeyword = whereKeyword;
         this.AdjustFlagsAndWidth(name);
         this.name = name;
-        this.AdjustFlagsAndWidth(colonToken);
-        this.colonToken = colonToken;
+        if (colonToken != null)
+        {
+            this.AdjustFlagsAndWidth(colonToken);
+            this.colonToken = colonToken;
+        }
         if (constraints != null)
         {
             this.AdjustFlagsAndWidth(constraints);
@@ -19077,7 +19181,7 @@ internal sealed partial class TypeParameterConstraintClauseSyntax : CSharpSyntax
         }
     }
 
-    internal TypeParameterConstraintClauseSyntax(SyntaxKind kind, SyntaxToken whereKeyword, IdentifierNameSyntax name, SyntaxToken colonToken, GreenNode? constraints, SyntaxFactoryContext context)
+    internal TypeParameterConstraintClauseSyntax(SyntaxKind kind, SyntaxToken whereKeyword, IdentifierNameSyntax name, SyntaxToken? colonToken, GreenNode? constraints, SyntaxFactoryContext context)
       : base(kind)
     {
         this.SetFactoryContext(context);
@@ -19086,8 +19190,11 @@ internal sealed partial class TypeParameterConstraintClauseSyntax : CSharpSyntax
         this.whereKeyword = whereKeyword;
         this.AdjustFlagsAndWidth(name);
         this.name = name;
-        this.AdjustFlagsAndWidth(colonToken);
-        this.colonToken = colonToken;
+        if (colonToken != null)
+        {
+            this.AdjustFlagsAndWidth(colonToken);
+            this.colonToken = colonToken;
+        }
         if (constraints != null)
         {
             this.AdjustFlagsAndWidth(constraints);
@@ -19095,7 +19202,7 @@ internal sealed partial class TypeParameterConstraintClauseSyntax : CSharpSyntax
         }
     }
 
-    internal TypeParameterConstraintClauseSyntax(SyntaxKind kind, SyntaxToken whereKeyword, IdentifierNameSyntax name, SyntaxToken colonToken, GreenNode? constraints)
+    internal TypeParameterConstraintClauseSyntax(SyntaxKind kind, SyntaxToken whereKeyword, IdentifierNameSyntax name, SyntaxToken? colonToken, GreenNode? constraints)
       : base(kind)
     {
         this.SlotCount = 4;
@@ -19103,8 +19210,11 @@ internal sealed partial class TypeParameterConstraintClauseSyntax : CSharpSyntax
         this.whereKeyword = whereKeyword;
         this.AdjustFlagsAndWidth(name);
         this.name = name;
-        this.AdjustFlagsAndWidth(colonToken);
-        this.colonToken = colonToken;
+        if (colonToken != null)
+        {
+            this.AdjustFlagsAndWidth(colonToken);
+            this.colonToken = colonToken;
+        }
         if (constraints != null)
         {
             this.AdjustFlagsAndWidth(constraints);
@@ -19115,8 +19225,8 @@ internal sealed partial class TypeParameterConstraintClauseSyntax : CSharpSyntax
     public SyntaxToken WhereKeyword => this.whereKeyword;
     /// <summary>Gets the identifier.</summary>
     public IdentifierNameSyntax Name => this.name;
-    /// <summary>Gets the colon token.</summary>
-    public SyntaxToken ColonToken => this.colonToken;
+    /// <summary>Gets the colon token, absent for a value constraint.</summary>
+    public SyntaxToken? ColonToken => this.colonToken;
     /// <summary>Gets the constraints list.</summary>
     public CoreSyntax.SeparatedSyntaxList<TypeParameterConstraintSyntax> Constraints => new CoreSyntax.SeparatedSyntaxList<TypeParameterConstraintSyntax>(new CoreSyntax.SyntaxList<CSharpSyntaxNode>(this.constraints));
 
@@ -19171,6 +19281,173 @@ internal abstract partial class TypeParameterConstraintSyntax : CSharpSyntaxNode
       : base(kind)
     {
     }
+}
+
+/// <summary>A predicate on the named value parameter of a where clause.</summary>
+internal sealed partial class ValueConstraintSyntax : TypeParameterConstraintSyntax
+{
+    internal readonly SyntaxToken? dotToken;
+    internal readonly SyntaxToken? memberName;
+    internal readonly BaseArgumentListSyntax? argumentList;
+    internal readonly SyntaxToken? arithmeticOperatorToken;
+    internal readonly ExpressionSyntax? operand;
+    internal readonly SyntaxToken operatorToken;
+    internal readonly ExpressionSyntax right;
+
+    internal ValueConstraintSyntax(SyntaxKind kind, SyntaxToken? dotToken, SyntaxToken? memberName, BaseArgumentListSyntax? argumentList, SyntaxToken? arithmeticOperatorToken, ExpressionSyntax? operand, SyntaxToken operatorToken, ExpressionSyntax right, DiagnosticInfo[]? diagnostics, SyntaxAnnotation[]? annotations)
+      : base(kind, diagnostics, annotations)
+    {
+        this.SlotCount = 7;
+        if (dotToken != null)
+        {
+            this.AdjustFlagsAndWidth(dotToken);
+            this.dotToken = dotToken;
+        }
+        if (memberName != null)
+        {
+            this.AdjustFlagsAndWidth(memberName);
+            this.memberName = memberName;
+        }
+        if (argumentList != null)
+        {
+            this.AdjustFlagsAndWidth(argumentList);
+            this.argumentList = argumentList;
+        }
+        if (arithmeticOperatorToken != null)
+        {
+            this.AdjustFlagsAndWidth(arithmeticOperatorToken);
+            this.arithmeticOperatorToken = arithmeticOperatorToken;
+        }
+        if (operand != null)
+        {
+            this.AdjustFlagsAndWidth(operand);
+            this.operand = operand;
+        }
+        this.AdjustFlagsAndWidth(operatorToken);
+        this.operatorToken = operatorToken;
+        this.AdjustFlagsAndWidth(right);
+        this.right = right;
+    }
+
+    internal ValueConstraintSyntax(SyntaxKind kind, SyntaxToken? dotToken, SyntaxToken? memberName, BaseArgumentListSyntax? argumentList, SyntaxToken? arithmeticOperatorToken, ExpressionSyntax? operand, SyntaxToken operatorToken, ExpressionSyntax right, SyntaxFactoryContext context)
+      : base(kind)
+    {
+        this.SetFactoryContext(context);
+        this.SlotCount = 7;
+        if (dotToken != null)
+        {
+            this.AdjustFlagsAndWidth(dotToken);
+            this.dotToken = dotToken;
+        }
+        if (memberName != null)
+        {
+            this.AdjustFlagsAndWidth(memberName);
+            this.memberName = memberName;
+        }
+        if (argumentList != null)
+        {
+            this.AdjustFlagsAndWidth(argumentList);
+            this.argumentList = argumentList;
+        }
+        if (arithmeticOperatorToken != null)
+        {
+            this.AdjustFlagsAndWidth(arithmeticOperatorToken);
+            this.arithmeticOperatorToken = arithmeticOperatorToken;
+        }
+        if (operand != null)
+        {
+            this.AdjustFlagsAndWidth(operand);
+            this.operand = operand;
+        }
+        this.AdjustFlagsAndWidth(operatorToken);
+        this.operatorToken = operatorToken;
+        this.AdjustFlagsAndWidth(right);
+        this.right = right;
+    }
+
+    internal ValueConstraintSyntax(SyntaxKind kind, SyntaxToken? dotToken, SyntaxToken? memberName, BaseArgumentListSyntax? argumentList, SyntaxToken? arithmeticOperatorToken, ExpressionSyntax? operand, SyntaxToken operatorToken, ExpressionSyntax right)
+      : base(kind)
+    {
+        this.SlotCount = 7;
+        if (dotToken != null)
+        {
+            this.AdjustFlagsAndWidth(dotToken);
+            this.dotToken = dotToken;
+        }
+        if (memberName != null)
+        {
+            this.AdjustFlagsAndWidth(memberName);
+            this.memberName = memberName;
+        }
+        if (argumentList != null)
+        {
+            this.AdjustFlagsAndWidth(argumentList);
+            this.argumentList = argumentList;
+        }
+        if (arithmeticOperatorToken != null)
+        {
+            this.AdjustFlagsAndWidth(arithmeticOperatorToken);
+            this.arithmeticOperatorToken = arithmeticOperatorToken;
+        }
+        if (operand != null)
+        {
+            this.AdjustFlagsAndWidth(operand);
+            this.operand = operand;
+        }
+        this.AdjustFlagsAndWidth(operatorToken);
+        this.operatorToken = operatorToken;
+        this.AdjustFlagsAndWidth(right);
+        this.right = right;
+    }
+
+    public SyntaxToken? DotToken => this.dotToken;
+    public SyntaxToken? MemberName => this.memberName;
+    public BaseArgumentListSyntax? ArgumentList => this.argumentList;
+    public SyntaxToken? ArithmeticOperatorToken => this.arithmeticOperatorToken;
+    public ExpressionSyntax? Operand => this.operand;
+    public SyntaxToken OperatorToken => this.operatorToken;
+    public ExpressionSyntax Right => this.right;
+
+    internal override GreenNode? GetSlot(int index)
+        => index switch
+        {
+            0 => this.dotToken,
+            1 => this.memberName,
+            2 => this.argumentList,
+            3 => this.arithmeticOperatorToken,
+            4 => this.operand,
+            5 => this.operatorToken,
+            6 => this.right,
+            _ => null,
+        };
+
+    internal override SyntaxNode CreateRed(SyntaxNode? parent, int position) => new CSharp.Syntax.ValueConstraintSyntax(this, parent, position);
+
+    public override void Accept(CSharpSyntaxVisitor visitor) => visitor.VisitValueConstraint(this);
+    public override TResult Accept<TResult>(CSharpSyntaxVisitor<TResult> visitor) => visitor.VisitValueConstraint(this);
+
+    public ValueConstraintSyntax Update(SyntaxToken dotToken, SyntaxToken memberName, BaseArgumentListSyntax argumentList, SyntaxToken arithmeticOperatorToken, ExpressionSyntax operand, SyntaxToken operatorToken, ExpressionSyntax right)
+    {
+        if (dotToken != this.DotToken || memberName != this.MemberName || argumentList != this.ArgumentList || arithmeticOperatorToken != this.ArithmeticOperatorToken || operand != this.Operand || operatorToken != this.OperatorToken || right != this.Right)
+        {
+            var newNode = SyntaxFactory.ValueConstraint(dotToken, memberName, argumentList, arithmeticOperatorToken, operand, operatorToken, right);
+            var diags = GetDiagnostics();
+            if (diags?.Length > 0)
+                newNode = newNode.WithDiagnosticsGreen(diags);
+            var annotations = GetAnnotations();
+            if (annotations?.Length > 0)
+                newNode = newNode.WithAnnotationsGreen(annotations);
+            return newNode;
+        }
+
+        return this;
+    }
+
+    internal override GreenNode SetDiagnostics(DiagnosticInfo[]? diagnostics)
+        => new ValueConstraintSyntax(this.Kind, this.dotToken, this.memberName, this.argumentList, this.arithmeticOperatorToken, this.operand, this.operatorToken, this.right, diagnostics, GetAnnotations());
+
+    internal override GreenNode SetAnnotations(SyntaxAnnotation[]? annotations)
+        => new ValueConstraintSyntax(this.Kind, this.dotToken, this.memberName, this.argumentList, this.arithmeticOperatorToken, this.operand, this.operatorToken, this.right, GetDiagnostics(), annotations);
 }
 
 /// <summary>Constructor constraint syntax.</summary>
@@ -27426,6 +27703,7 @@ internal partial class CSharpSyntaxVisitor<TResult>
     public virtual TResult VisitQualifiedName(QualifiedNameSyntax node) => this.DefaultVisit(node);
     public virtual TResult VisitGenericName(GenericNameSyntax node) => this.DefaultVisit(node);
     public virtual TResult VisitTypeArgumentList(TypeArgumentListSyntax node) => this.DefaultVisit(node);
+    public virtual TResult VisitValueTypeArgument(ValueTypeArgumentSyntax node) => this.DefaultVisit(node);
     public virtual TResult VisitAliasQualifiedName(AliasQualifiedNameSyntax node) => this.DefaultVisit(node);
     public virtual TResult VisitPredefinedType(PredefinedTypeSyntax node) => this.DefaultVisit(node);
     public virtual TResult VisitArrayType(ArrayTypeSyntax node) => this.DefaultVisit(node);
@@ -27600,6 +27878,7 @@ internal partial class CSharpSyntaxVisitor<TResult>
     public virtual TResult VisitSimpleBaseType(SimpleBaseTypeSyntax node) => this.DefaultVisit(node);
     public virtual TResult VisitPrimaryConstructorBaseType(PrimaryConstructorBaseTypeSyntax node) => this.DefaultVisit(node);
     public virtual TResult VisitTypeParameterConstraintClause(TypeParameterConstraintClauseSyntax node) => this.DefaultVisit(node);
+    public virtual TResult VisitValueConstraint(ValueConstraintSyntax node) => this.DefaultVisit(node);
     public virtual TResult VisitConstructorConstraint(ConstructorConstraintSyntax node) => this.DefaultVisit(node);
     public virtual TResult VisitClassOrStructConstraint(ClassOrStructConstraintSyntax node) => this.DefaultVisit(node);
     public virtual TResult VisitTypeConstraint(TypeConstraintSyntax node) => this.DefaultVisit(node);
@@ -27680,6 +27959,7 @@ internal partial class CSharpSyntaxVisitor
     public virtual void VisitQualifiedName(QualifiedNameSyntax node) => this.DefaultVisit(node);
     public virtual void VisitGenericName(GenericNameSyntax node) => this.DefaultVisit(node);
     public virtual void VisitTypeArgumentList(TypeArgumentListSyntax node) => this.DefaultVisit(node);
+    public virtual void VisitValueTypeArgument(ValueTypeArgumentSyntax node) => this.DefaultVisit(node);
     public virtual void VisitAliasQualifiedName(AliasQualifiedNameSyntax node) => this.DefaultVisit(node);
     public virtual void VisitPredefinedType(PredefinedTypeSyntax node) => this.DefaultVisit(node);
     public virtual void VisitArrayType(ArrayTypeSyntax node) => this.DefaultVisit(node);
@@ -27854,6 +28134,7 @@ internal partial class CSharpSyntaxVisitor
     public virtual void VisitSimpleBaseType(SimpleBaseTypeSyntax node) => this.DefaultVisit(node);
     public virtual void VisitPrimaryConstructorBaseType(PrimaryConstructorBaseTypeSyntax node) => this.DefaultVisit(node);
     public virtual void VisitTypeParameterConstraintClause(TypeParameterConstraintClauseSyntax node) => this.DefaultVisit(node);
+    public virtual void VisitValueConstraint(ValueConstraintSyntax node) => this.DefaultVisit(node);
     public virtual void VisitConstructorConstraint(ConstructorConstraintSyntax node) => this.DefaultVisit(node);
     public virtual void VisitClassOrStructConstraint(ClassOrStructConstraintSyntax node) => this.DefaultVisit(node);
     public virtual void VisitTypeConstraint(TypeConstraintSyntax node) => this.DefaultVisit(node);
@@ -27941,6 +28222,9 @@ internal partial class CSharpSyntaxRewriter : CSharpSyntaxVisitor<CSharpSyntaxNo
 
     public override CSharpSyntaxNode VisitTypeArgumentList(TypeArgumentListSyntax node)
         => node.Update((SyntaxToken)Visit(node.LessThanToken), VisitList(node.Arguments), (SyntaxToken)Visit(node.GreaterThanToken));
+
+    public override CSharpSyntaxNode VisitValueTypeArgument(ValueTypeArgumentSyntax node)
+        => node.Update((ExpressionSyntax)Visit(node.Expression));
 
     public override CSharpSyntaxNode VisitAliasQualifiedName(AliasQualifiedNameSyntax node)
         => node.Update((IdentifierNameSyntax)Visit(node.Alias), (SyntaxToken)Visit(node.ColonColonToken), (SimpleNameSyntax)Visit(node.Name));
@@ -28423,7 +28707,7 @@ internal partial class CSharpSyntaxRewriter : CSharpSyntaxVisitor<CSharpSyntaxNo
         => node.Update((SyntaxToken)Visit(node.LessThanToken), VisitList(node.Parameters), (SyntaxToken)Visit(node.GreaterThanToken));
 
     public override CSharpSyntaxNode VisitTypeParameter(TypeParameterSyntax node)
-        => node.Update(VisitList(node.AttributeLists), (SyntaxToken)Visit(node.VarianceKeyword), (SyntaxToken)Visit(node.Identifier));
+        => node.Update(VisitList(node.AttributeLists), (SyntaxToken)Visit(node.VarianceKeyword), (SyntaxToken)Visit(node.ConstKeyword), (TypeSyntax)Visit(node.Type), (SyntaxToken)Visit(node.Identifier));
 
     public override CSharpSyntaxNode VisitClassDeclaration(ClassDeclarationSyntax node)
         => node.Update(VisitList(node.AttributeLists), VisitList(node.Modifiers), (SyntaxToken)Visit(node.Keyword), (SyntaxToken)Visit(node.Identifier), (TypeParameterListSyntax)Visit(node.TypeParameterList), (ParameterListSyntax)Visit(node.ParameterList), (BaseListSyntax)Visit(node.BaseList), VisitList(node.ConstraintClauses), (SyntaxToken)Visit(node.OpenBraceToken), VisitList(node.Members), (SyntaxToken)Visit(node.CloseBraceToken), (SyntaxToken)Visit(node.SemicolonToken));
@@ -28463,6 +28747,9 @@ internal partial class CSharpSyntaxRewriter : CSharpSyntaxVisitor<CSharpSyntaxNo
 
     public override CSharpSyntaxNode VisitTypeParameterConstraintClause(TypeParameterConstraintClauseSyntax node)
         => node.Update((SyntaxToken)Visit(node.WhereKeyword), (IdentifierNameSyntax)Visit(node.Name), (SyntaxToken)Visit(node.ColonToken), VisitList(node.Constraints));
+
+    public override CSharpSyntaxNode VisitValueConstraint(ValueConstraintSyntax node)
+        => node.Update((SyntaxToken)Visit(node.DotToken), (SyntaxToken)Visit(node.MemberName), (BaseArgumentListSyntax)Visit(node.ArgumentList), (SyntaxToken)Visit(node.ArithmeticOperatorToken), (ExpressionSyntax)Visit(node.Operand), (SyntaxToken)Visit(node.OperatorToken), (ExpressionSyntax)Visit(node.Right));
 
     public override CSharpSyntaxNode VisitConstructorConstraint(ConstructorConstraintSyntax node)
         => node.Update((SyntaxToken)Visit(node.NewKeyword), (SyntaxToken)Visit(node.OpenParenToken), (SyntaxToken)Visit(node.CloseParenToken));
@@ -28771,6 +29058,25 @@ internal partial class ContextAwareSyntax
         if (cached != null) return (TypeArgumentListSyntax)cached;
 
         var result = new TypeArgumentListSyntax(SyntaxKind.TypeArgumentList, lessThanToken, arguments.Node, greaterThanToken, this.context);
+        if (hash >= 0)
+        {
+            SyntaxNodeCache.AddNode(result, hash);
+        }
+
+        return result;
+    }
+
+    public ValueTypeArgumentSyntax ValueTypeArgument(ExpressionSyntax expression)
+    {
+#if DEBUG
+        if (expression == null) throw new ArgumentNullException(nameof(expression));
+#endif
+
+        int hash;
+        var cached = CSharpSyntaxNodeCache.TryGetNode((int)SyntaxKind.ValueTypeArgument, expression, this.context, out hash);
+        if (cached != null) return (ValueTypeArgumentSyntax)cached;
+
+        var result = new ValueTypeArgumentSyntax(SyntaxKind.ValueTypeArgument, expression, this.context);
         if (hash >= 0)
         {
             SyntaxNodeCache.AddNode(result, hash);
@@ -32134,7 +32440,7 @@ internal partial class ContextAwareSyntax
         return result;
     }
 
-    public TypeParameterSyntax TypeParameter(CoreSyntax.SyntaxList<AttributeListSyntax> attributeLists, SyntaxToken? varianceKeyword, SyntaxToken identifier)
+    public TypeParameterSyntax TypeParameter(CoreSyntax.SyntaxList<AttributeListSyntax> attributeLists, SyntaxToken? varianceKeyword, SyntaxToken? constKeyword, TypeSyntax? type, SyntaxToken identifier)
     {
 #if DEBUG
         if (varianceKeyword != null)
@@ -32147,21 +32453,20 @@ internal partial class ContextAwareSyntax
                 default: throw new ArgumentException(nameof(varianceKeyword));
             }
         }
+        if (constKeyword != null)
+        {
+            switch (constKeyword.Kind)
+            {
+                case SyntaxKind.ConstKeyword:
+                case SyntaxKind.None: break;
+                default: throw new ArgumentException(nameof(constKeyword));
+            }
+        }
         if (identifier == null) throw new ArgumentNullException(nameof(identifier));
         if (identifier.Kind != SyntaxKind.IdentifierToken) throw new ArgumentException(nameof(identifier));
 #endif
 
-        int hash;
-        var cached = CSharpSyntaxNodeCache.TryGetNode((int)SyntaxKind.TypeParameter, attributeLists.Node, varianceKeyword, identifier, this.context, out hash);
-        if (cached != null) return (TypeParameterSyntax)cached;
-
-        var result = new TypeParameterSyntax(SyntaxKind.TypeParameter, attributeLists.Node, varianceKeyword, identifier, this.context);
-        if (hash >= 0)
-        {
-            SyntaxNodeCache.AddNode(result, hash);
-        }
-
-        return result;
+        return new TypeParameterSyntax(SyntaxKind.TypeParameter, attributeLists.Node, varianceKeyword, constKeyword, type, identifier, this.context);
     }
 
     public ClassDeclarationSyntax ClassDeclaration(CoreSyntax.SyntaxList<AttributeListSyntax> attributeLists, CoreSyntax.SyntaxList<SyntaxToken> modifiers, SyntaxToken keyword, SyntaxToken identifier, TypeParameterListSyntax? typeParameterList, ParameterListSyntax? parameterList, BaseListSyntax? baseList, CoreSyntax.SyntaxList<TypeParameterConstraintClauseSyntax> constraintClauses, SyntaxToken? openBraceToken, CoreSyntax.SyntaxList<MemberDeclarationSyntax> members, SyntaxToken? closeBraceToken, SyntaxToken? semicolonToken)
@@ -32535,17 +32840,75 @@ internal partial class ContextAwareSyntax
         return result;
     }
 
-    public TypeParameterConstraintClauseSyntax TypeParameterConstraintClause(SyntaxToken whereKeyword, IdentifierNameSyntax name, SyntaxToken colonToken, CoreSyntax.SeparatedSyntaxList<TypeParameterConstraintSyntax> constraints)
+    public TypeParameterConstraintClauseSyntax TypeParameterConstraintClause(SyntaxToken whereKeyword, IdentifierNameSyntax name, SyntaxToken? colonToken, CoreSyntax.SeparatedSyntaxList<TypeParameterConstraintSyntax> constraints)
     {
 #if DEBUG
         if (whereKeyword == null) throw new ArgumentNullException(nameof(whereKeyword));
         if (whereKeyword.Kind != SyntaxKind.WhereKeyword) throw new ArgumentException(nameof(whereKeyword));
         if (name == null) throw new ArgumentNullException(nameof(name));
-        if (colonToken == null) throw new ArgumentNullException(nameof(colonToken));
-        if (colonToken.Kind != SyntaxKind.ColonToken) throw new ArgumentException(nameof(colonToken));
+        if (colonToken != null)
+        {
+            switch (colonToken.Kind)
+            {
+                case SyntaxKind.ColonToken:
+                case SyntaxKind.None: break;
+                default: throw new ArgumentException(nameof(colonToken));
+            }
+        }
 #endif
 
         return new TypeParameterConstraintClauseSyntax(SyntaxKind.TypeParameterConstraintClause, whereKeyword, name, colonToken, constraints.Node, this.context);
+    }
+
+    public ValueConstraintSyntax ValueConstraint(SyntaxToken? dotToken, SyntaxToken? memberName, BaseArgumentListSyntax? argumentList, SyntaxToken? arithmeticOperatorToken, ExpressionSyntax? operand, SyntaxToken operatorToken, ExpressionSyntax right)
+    {
+#if DEBUG
+        if (dotToken != null)
+        {
+            switch (dotToken.Kind)
+            {
+                case SyntaxKind.DotToken:
+                case SyntaxKind.None: break;
+                default: throw new ArgumentException(nameof(dotToken));
+            }
+        }
+        if (memberName != null)
+        {
+            switch (memberName.Kind)
+            {
+                case SyntaxKind.IdentifierToken:
+                case SyntaxKind.None: break;
+                default: throw new ArgumentException(nameof(memberName));
+            }
+        }
+        if (arithmeticOperatorToken != null)
+        {
+            switch (arithmeticOperatorToken.Kind)
+            {
+                case SyntaxKind.AsteriskToken:
+                case SyntaxKind.PlusToken:
+                case SyntaxKind.MinusToken:
+                case SyntaxKind.SlashToken:
+                case SyntaxKind.PercentToken:
+                case SyntaxKind.None: break;
+                default: throw new ArgumentException(nameof(arithmeticOperatorToken));
+            }
+        }
+        if (operatorToken == null) throw new ArgumentNullException(nameof(operatorToken));
+        switch (operatorToken.Kind)
+        {
+            case SyntaxKind.EqualsEqualsToken:
+            case SyntaxKind.ExclamationEqualsToken:
+            case SyntaxKind.LessThanToken:
+            case SyntaxKind.LessThanEqualsToken:
+            case SyntaxKind.GreaterThanToken:
+            case SyntaxKind.GreaterThanEqualsToken: break;
+            default: throw new ArgumentException(nameof(operatorToken));
+        }
+        if (right == null) throw new ArgumentNullException(nameof(right));
+#endif
+
+        return new ValueConstraintSyntax(SyntaxKind.ValueConstraint, dotToken, memberName, argumentList, arithmeticOperatorToken, operand, operatorToken, right, this.context);
     }
 
     public ConstructorConstraintSyntax ConstructorConstraint(SyntaxToken newKeyword, SyntaxToken openParenToken, SyntaxToken closeParenToken)
@@ -34195,6 +34558,25 @@ internal static partial class SyntaxFactory
         if (cached != null) return (TypeArgumentListSyntax)cached;
 
         var result = new TypeArgumentListSyntax(SyntaxKind.TypeArgumentList, lessThanToken, arguments.Node, greaterThanToken);
+        if (hash >= 0)
+        {
+            SyntaxNodeCache.AddNode(result, hash);
+        }
+
+        return result;
+    }
+
+    public static ValueTypeArgumentSyntax ValueTypeArgument(ExpressionSyntax expression)
+    {
+#if DEBUG
+        if (expression == null) throw new ArgumentNullException(nameof(expression));
+#endif
+
+        int hash;
+        var cached = SyntaxNodeCache.TryGetNode((int)SyntaxKind.ValueTypeArgument, expression, out hash);
+        if (cached != null) return (ValueTypeArgumentSyntax)cached;
+
+        var result = new ValueTypeArgumentSyntax(SyntaxKind.ValueTypeArgument, expression);
         if (hash >= 0)
         {
             SyntaxNodeCache.AddNode(result, hash);
@@ -37558,7 +37940,7 @@ internal static partial class SyntaxFactory
         return result;
     }
 
-    public static TypeParameterSyntax TypeParameter(CoreSyntax.SyntaxList<AttributeListSyntax> attributeLists, SyntaxToken? varianceKeyword, SyntaxToken identifier)
+    public static TypeParameterSyntax TypeParameter(CoreSyntax.SyntaxList<AttributeListSyntax> attributeLists, SyntaxToken? varianceKeyword, SyntaxToken? constKeyword, TypeSyntax? type, SyntaxToken identifier)
     {
 #if DEBUG
         if (varianceKeyword != null)
@@ -37571,21 +37953,20 @@ internal static partial class SyntaxFactory
                 default: throw new ArgumentException(nameof(varianceKeyword));
             }
         }
+        if (constKeyword != null)
+        {
+            switch (constKeyword.Kind)
+            {
+                case SyntaxKind.ConstKeyword:
+                case SyntaxKind.None: break;
+                default: throw new ArgumentException(nameof(constKeyword));
+            }
+        }
         if (identifier == null) throw new ArgumentNullException(nameof(identifier));
         if (identifier.Kind != SyntaxKind.IdentifierToken) throw new ArgumentException(nameof(identifier));
 #endif
 
-        int hash;
-        var cached = SyntaxNodeCache.TryGetNode((int)SyntaxKind.TypeParameter, attributeLists.Node, varianceKeyword, identifier, out hash);
-        if (cached != null) return (TypeParameterSyntax)cached;
-
-        var result = new TypeParameterSyntax(SyntaxKind.TypeParameter, attributeLists.Node, varianceKeyword, identifier);
-        if (hash >= 0)
-        {
-            SyntaxNodeCache.AddNode(result, hash);
-        }
-
-        return result;
+        return new TypeParameterSyntax(SyntaxKind.TypeParameter, attributeLists.Node, varianceKeyword, constKeyword, type, identifier);
     }
 
     public static ClassDeclarationSyntax ClassDeclaration(CoreSyntax.SyntaxList<AttributeListSyntax> attributeLists, CoreSyntax.SyntaxList<SyntaxToken> modifiers, SyntaxToken keyword, SyntaxToken identifier, TypeParameterListSyntax? typeParameterList, ParameterListSyntax? parameterList, BaseListSyntax? baseList, CoreSyntax.SyntaxList<TypeParameterConstraintClauseSyntax> constraintClauses, SyntaxToken? openBraceToken, CoreSyntax.SyntaxList<MemberDeclarationSyntax> members, SyntaxToken? closeBraceToken, SyntaxToken? semicolonToken)
@@ -37959,17 +38340,75 @@ internal static partial class SyntaxFactory
         return result;
     }
 
-    public static TypeParameterConstraintClauseSyntax TypeParameterConstraintClause(SyntaxToken whereKeyword, IdentifierNameSyntax name, SyntaxToken colonToken, CoreSyntax.SeparatedSyntaxList<TypeParameterConstraintSyntax> constraints)
+    public static TypeParameterConstraintClauseSyntax TypeParameterConstraintClause(SyntaxToken whereKeyword, IdentifierNameSyntax name, SyntaxToken? colonToken, CoreSyntax.SeparatedSyntaxList<TypeParameterConstraintSyntax> constraints)
     {
 #if DEBUG
         if (whereKeyword == null) throw new ArgumentNullException(nameof(whereKeyword));
         if (whereKeyword.Kind != SyntaxKind.WhereKeyword) throw new ArgumentException(nameof(whereKeyword));
         if (name == null) throw new ArgumentNullException(nameof(name));
-        if (colonToken == null) throw new ArgumentNullException(nameof(colonToken));
-        if (colonToken.Kind != SyntaxKind.ColonToken) throw new ArgumentException(nameof(colonToken));
+        if (colonToken != null)
+        {
+            switch (colonToken.Kind)
+            {
+                case SyntaxKind.ColonToken:
+                case SyntaxKind.None: break;
+                default: throw new ArgumentException(nameof(colonToken));
+            }
+        }
 #endif
 
         return new TypeParameterConstraintClauseSyntax(SyntaxKind.TypeParameterConstraintClause, whereKeyword, name, colonToken, constraints.Node);
+    }
+
+    public static ValueConstraintSyntax ValueConstraint(SyntaxToken? dotToken, SyntaxToken? memberName, BaseArgumentListSyntax? argumentList, SyntaxToken? arithmeticOperatorToken, ExpressionSyntax? operand, SyntaxToken operatorToken, ExpressionSyntax right)
+    {
+#if DEBUG
+        if (dotToken != null)
+        {
+            switch (dotToken.Kind)
+            {
+                case SyntaxKind.DotToken:
+                case SyntaxKind.None: break;
+                default: throw new ArgumentException(nameof(dotToken));
+            }
+        }
+        if (memberName != null)
+        {
+            switch (memberName.Kind)
+            {
+                case SyntaxKind.IdentifierToken:
+                case SyntaxKind.None: break;
+                default: throw new ArgumentException(nameof(memberName));
+            }
+        }
+        if (arithmeticOperatorToken != null)
+        {
+            switch (arithmeticOperatorToken.Kind)
+            {
+                case SyntaxKind.AsteriskToken:
+                case SyntaxKind.PlusToken:
+                case SyntaxKind.MinusToken:
+                case SyntaxKind.SlashToken:
+                case SyntaxKind.PercentToken:
+                case SyntaxKind.None: break;
+                default: throw new ArgumentException(nameof(arithmeticOperatorToken));
+            }
+        }
+        if (operatorToken == null) throw new ArgumentNullException(nameof(operatorToken));
+        switch (operatorToken.Kind)
+        {
+            case SyntaxKind.EqualsEqualsToken:
+            case SyntaxKind.ExclamationEqualsToken:
+            case SyntaxKind.LessThanToken:
+            case SyntaxKind.LessThanEqualsToken:
+            case SyntaxKind.GreaterThanToken:
+            case SyntaxKind.GreaterThanEqualsToken: break;
+            default: throw new ArgumentException(nameof(operatorToken));
+        }
+        if (right == null) throw new ArgumentNullException(nameof(right));
+#endif
+
+        return new ValueConstraintSyntax(SyntaxKind.ValueConstraint, dotToken, memberName, argumentList, arithmeticOperatorToken, operand, operatorToken, right);
     }
 
     public static ConstructorConstraintSyntax ConstructorConstraint(SyntaxToken newKeyword, SyntaxToken openParenToken, SyntaxToken closeParenToken)

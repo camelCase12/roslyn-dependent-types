@@ -2483,6 +2483,26 @@ namespace Microsoft.CodeAnalysis.CSharp
                 or ErrorCode.ERR_PartialPropertyDuplicateInitializer
                 or ErrorCode.WRN_UninitializedNonNullableBackingField
                 or ErrorCode.WRN_UninitializedNonNullableEvent
+                or ErrorCode.ERR_ValueParameterType
+                or ErrorCode.ERR_ValueArgumentRequired
+                or ErrorCode.ERR_ValueParameterAsType
+                or ErrorCode.ERR_ValueParameterConstraint
+                or ErrorCode.ERR_ValueArgumentKind
+                or ErrorCode.ERR_DependentTypesRuntime
+                or ErrorCode.ERR_ShapePrefix
+                or ErrorCode.ERR_ShapeRank
+                or ErrorCode.ERR_InconsistentDimension
+                or ErrorCode.ERR_InvalidShapeDimension
+                or ErrorCode.ERR_ExplicitValueRepresentation
+                or ErrorCode.ERR_OpenValueExpression
+                or ErrorCode.ERR_ShapeIndexOutOfRange
+                or ErrorCode.ERR_OperatorDimensionMismatch
+                or ErrorCode.ERR_ValueOverrideMismatch
+                or ErrorCode.ERR_InvalidValueConstraint
+                or ErrorCode.ERR_ValueConstraintNotSatisfied
+                or ErrorCode.ERR_ValueConstraintUnknown
+                or ErrorCode.ERR_ValueConstraintEvaluation
+                or ErrorCode.ERR_InvalidValueConstraintMetadata
                 or ErrorCode.WRN_UnassignedInternalRefField
                 or ErrorCode.WRN_AccessorDoesNotUseBackingField
                 or ErrorCode.ERR_IteratorRefLikeElementType

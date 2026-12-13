@@ -2025,7 +2025,10 @@ namespace Microsoft.CodeAnalysis.CSharp
                     if (!AccessingAutoPropertyFromConstructor(receiver, propertySymbol, containing, AccessorKind.Set)
                         && !isAllowedDespiteReadonly(receiver))
                     {
-                        Error(diagnostics, ErrorCode.ERR_AssgReadonlyProp, node, propertySymbol);
+                        if (expr is BoundPropertyAccess { ValueParameter: { } parameter })
+                            Error(diagnostics, ErrorCode.ERR_AssgReadonlyLocal, node, parameter.Name);
+                        else
+                            Error(diagnostics, ErrorCode.ERR_AssgReadonlyProp, node, propertySymbol);
                         return false;
                     }
                 }

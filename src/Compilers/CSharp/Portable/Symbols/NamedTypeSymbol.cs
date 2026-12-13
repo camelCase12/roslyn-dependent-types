@@ -452,7 +452,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
         {
             Debug.Assert((options & ~(LookupOptions.AllMethodsOnArityZero
                 | LookupOptions.MustBeInstance | LookupOptions.MustNotBeInstance | LookupOptions.MustBeInvocableIfMember
-                | LookupOptions.MustBeOperator | LookupOptions.MustNotBeMethodTypeParameter)) == 0);
+                | LookupOptions.MustBeOperator | LookupOptions.MustNotBeMethodTypeParameter | LookupOptions.InferExtensionReceiver)) == 0);
 
             Debug.Assert(name is not null || alternativeName is null);
 

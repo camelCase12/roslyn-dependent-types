@@ -33,8 +33,23 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             CreateCompilationWithMscorlib461(source).VerifyAnalyzerDiagnostics(new[] { analyzer }, options);
             analyzer.VerifyAllAnalyzerMembersWereCalled();
             analyzer.VerifyAnalyzeSymbolCalledForAllSymbolKinds();
-            analyzer.VerifyAnalyzeNodeCalledForAllSyntaxKinds([]);
             analyzer.VerifyOnCodeBlockCalledForAllSymbolAndMethodKinds(symbolKindsWithNoCodeBlocks);
+
+            // The shared AllInOne source is also parsed without experimental
+            // features. Exercise value arguments in a separate opt-in compilation
+            // so the syntax coverage assertion still checks every expression kind.
+            var values = CreateCompilation("""
+                namespace System.Runtime.CompilerServices.DependentTypes
+                {
+                    public interface IInt32 { static abstract int Value { get; } }
+                    public readonly struct D1 : IInt32 { public static int Value => 1; }
+                }
+                class Buffer<const int N> { public int Length => N; }
+                class Usage { object F() => new Buffer<1>(); }
+                """, parseOptions: TestOptions.RegularPreview.WithFeature(Feature.DependentTypes), targetFramework: TargetFramework.NetCoreApp);
+            values.VerifyDiagnostics();
+            values.VerifyAnalyzerDiagnostics(new[] { analyzer }, options);
+            analyzer.VerifyAnalyzeNodeCalledForAllSyntaxKinds([]);
         }
 
         [WorkItem(896075, "http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/896075")]

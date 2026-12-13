@@ -773,6 +773,10 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     Binder.ReportQueryInferenceFailed(queryClause, inferenceFailed.Member.Name, receiver, arguments, symbols, diagnostics);
                 }
+                else if (inferenceFailed.Result.ConstraintFailureDiagnostics is [var conflict])
+                {
+                    diagnostics.Add(conflict.UseSiteInfo.DiagnosticInfo, location);
+                }
                 else
                 {
                     // error CS0411: The type arguments for method 'M<T>(T)' cannot be inferred

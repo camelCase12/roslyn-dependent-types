@@ -111,6 +111,9 @@ namespace Microsoft.CodeAnalysis.CSharp
         /// </summary>
         MustBeOperator = 1 << 17,
 
+        /// <summary>Permit value arguments on an instance extension method to omit the receiver's type arguments.</summary>
+        InferExtensionReceiver = 1 << 18,
+
         // Available 1 << 10,
     }
 

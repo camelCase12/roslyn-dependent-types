@@ -1,5 +1,9 @@
 # Roslyn Compiler
 
+## Language experiments
+
+The [integer and shape parameters design](dependent-types.md) describes this fork's opt-in C# syntax, metadata contract, and compiler tests.
+
 ## Specification
 
 The compiler specification details the supported (and semi-supported) surface area of the Roslyn VB and C# compilers. This includes

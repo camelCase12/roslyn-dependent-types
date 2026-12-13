@@ -347,7 +347,7 @@ next:;
                     {
                         binder = binderFactory.GetBinder(typeParameterList.Parameters[0]);
 
-                        constraints = binder.GetDefaultTypeParameterConstraintClauses(typeParameterList);
+                        constraints = binder.GetDefaultTypeParameterConstraintClauses(typeParameterList, diagnostics);
                     }
                     else
                     {

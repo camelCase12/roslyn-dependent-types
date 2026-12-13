@@ -2137,7 +2137,8 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                     var typeParameter1 = typeParameters1[i];
                     var typeParameter2 = typeParameters2[i];
 
-                    if (!MemberSignatureComparer.HaveSameConstraints(typeParameter1, typeMap1, typeParameter2, typeMap2, compareKind))
+                    if (!MemberSignatureComparer.HaveSameConstraints(typeParameter1, typeMap1, typeParameter2, typeMap2, compareKind) ||
+                        !ValueConstraint.HaveSameConstraints(implementingType.DeclaringCompilation, typeParameter1, typeParameter2))
                     {
                         // If the matching method for the interface member is defined on the implementing type,
                         // the matching method location is used for the error. Otherwise, the location of the

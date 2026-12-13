@@ -351,10 +351,16 @@ namespace Microsoft.CodeAnalysis.CSharp
 
     internal partial class BoundPropertyAccess
     {
-        public override Symbol? ExpressionSymbol
-        {
-            get { return this.PropertySymbol; }
-        }
+        // A constrained read of the runtime contract implements a value parameter.
+        // Keep the declared parameter as the symbol for navigation and rename.
+        internal SourceTypeParameterSymbol? ValueParameter
+            => ReceiverOpt is BoundTypeExpression
+            {
+                WasCompilerGenerated: true,
+                Type: SourceTypeParameterSymbol { ValueParameterKind: not ValueParameterKind.None } parameter
+            } && Syntax is IdentifierNameSyntax ? parameter : null;
+
+        public override Symbol? ExpressionSymbol => (Symbol?)ValueParameter ?? PropertySymbol;
     }
 
     internal enum AccessorKind : byte

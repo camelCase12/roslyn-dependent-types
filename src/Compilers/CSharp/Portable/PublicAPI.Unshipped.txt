@@ -103,3 +103,53 @@ Microsoft.CodeAnalysis.CSharp.TypedConstantFormattingOptions.IncludeTypeSuffix =
 Microsoft.CodeAnalysis.CSharp.TypedConstantFormattingOptions.None = 0 -> Microsoft.CodeAnalysis.CSharp.TypedConstantFormattingOptions
 static Microsoft.CodeAnalysis.CSharp.TypedConstantExtensions.ToCSharpString(this Microsoft.CodeAnalysis.TypedConstant constant, Microsoft.CodeAnalysis.CSharp.TypedConstantFormattingOptions options) -> string!
 static Microsoft.CodeAnalysis.CSharp.CSharpExtensions.GetAsyncIterationType(this Microsoft.CodeAnalysis.SemanticModel? semanticModel, int position, Microsoft.CodeAnalysis.ITypeSymbol! type, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Microsoft.CodeAnalysis.ITypeSymbol?
+Microsoft.CodeAnalysis.CSharp.Syntax.TypeParameterSyntax.ConstKeyword.get -> Microsoft.CodeAnalysis.SyntaxToken
+Microsoft.CodeAnalysis.CSharp.Syntax.TypeParameterSyntax.Type.get -> Microsoft.CodeAnalysis.CSharp.Syntax.TypeSyntax?
+Microsoft.CodeAnalysis.CSharp.Syntax.TypeParameterSyntax.Update(Microsoft.CodeAnalysis.SyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.AttributeListSyntax!> attributeLists, Microsoft.CodeAnalysis.SyntaxToken varianceKeyword, Microsoft.CodeAnalysis.SyntaxToken constKeyword, Microsoft.CodeAnalysis.CSharp.Syntax.TypeSyntax? type, Microsoft.CodeAnalysis.SyntaxToken identifier) -> Microsoft.CodeAnalysis.CSharp.Syntax.TypeParameterSyntax!
+Microsoft.CodeAnalysis.CSharp.Syntax.TypeParameterSyntax.WithConstKeyword(Microsoft.CodeAnalysis.SyntaxToken constKeyword) -> Microsoft.CodeAnalysis.CSharp.Syntax.TypeParameterSyntax!
+Microsoft.CodeAnalysis.CSharp.Syntax.TypeParameterSyntax.WithType(Microsoft.CodeAnalysis.CSharp.Syntax.TypeSyntax? type) -> Microsoft.CodeAnalysis.CSharp.Syntax.TypeParameterSyntax!
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueTypeArgumentSyntax
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueTypeArgumentSyntax.Expression.get -> Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax!
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueTypeArgumentSyntax.Update(Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax! expression) -> Microsoft.CodeAnalysis.CSharp.Syntax.ValueTypeArgumentSyntax!
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueTypeArgumentSyntax.WithExpression(Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax! expression) -> Microsoft.CodeAnalysis.CSharp.Syntax.ValueTypeArgumentSyntax!
+Microsoft.CodeAnalysis.CSharp.SyntaxKind.ValueTypeArgument = 9083 -> Microsoft.CodeAnalysis.CSharp.SyntaxKind
+override Microsoft.CodeAnalysis.CSharp.CSharpSyntaxRewriter.VisitValueTypeArgument(Microsoft.CodeAnalysis.CSharp.Syntax.ValueTypeArgumentSyntax! node) -> Microsoft.CodeAnalysis.SyntaxNode?
+override Microsoft.CodeAnalysis.CSharp.Syntax.ValueTypeArgumentSyntax.Accept(Microsoft.CodeAnalysis.CSharp.CSharpSyntaxVisitor! visitor) -> void
+override Microsoft.CodeAnalysis.CSharp.Syntax.ValueTypeArgumentSyntax.Accept<TResult>(Microsoft.CodeAnalysis.CSharp.CSharpSyntaxVisitor<TResult>! visitor) -> TResult?
+static Microsoft.CodeAnalysis.CSharp.SyntaxFactory.TypeParameter(Microsoft.CodeAnalysis.SyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.AttributeListSyntax!> attributeLists, Microsoft.CodeAnalysis.SyntaxToken varianceKeyword, Microsoft.CodeAnalysis.CSharp.Syntax.TypeSyntax? type, Microsoft.CodeAnalysis.SyntaxToken identifier) -> Microsoft.CodeAnalysis.CSharp.Syntax.TypeParameterSyntax!
+static Microsoft.CodeAnalysis.CSharp.SyntaxFactory.TypeParameter(Microsoft.CodeAnalysis.SyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.AttributeListSyntax!> attributeLists, Microsoft.CodeAnalysis.SyntaxToken varianceKeyword, Microsoft.CodeAnalysis.SyntaxToken constKeyword, Microsoft.CodeAnalysis.CSharp.Syntax.TypeSyntax? type, Microsoft.CodeAnalysis.SyntaxToken identifier) -> Microsoft.CodeAnalysis.CSharp.Syntax.TypeParameterSyntax!
+static Microsoft.CodeAnalysis.CSharp.SyntaxFactory.ValueTypeArgument(Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax! expression) -> Microsoft.CodeAnalysis.CSharp.Syntax.ValueTypeArgumentSyntax!
+virtual Microsoft.CodeAnalysis.CSharp.CSharpSyntaxVisitor.VisitValueTypeArgument(Microsoft.CodeAnalysis.CSharp.Syntax.ValueTypeArgumentSyntax! node) -> void
+virtual Microsoft.CodeAnalysis.CSharp.CSharpSyntaxVisitor<TResult>.VisitValueTypeArgument(Microsoft.CodeAnalysis.CSharp.Syntax.ValueTypeArgumentSyntax! node) -> TResult?
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax.ArithmeticOperatorToken.get -> Microsoft.CodeAnalysis.SyntaxToken
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax.Operand.get -> Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax?
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax.OperatorToken.get -> Microsoft.CodeAnalysis.SyntaxToken
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax.Right.get -> Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax!
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax.WithArithmeticOperatorToken(Microsoft.CodeAnalysis.SyntaxToken arithmeticOperatorToken) -> Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax!
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax.WithOperand(Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax? operand) -> Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax!
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax.WithOperatorToken(Microsoft.CodeAnalysis.SyntaxToken operatorToken) -> Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax!
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax.WithRight(Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax! right) -> Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax!
+Microsoft.CodeAnalysis.CSharp.SyntaxKind.ValueConstraint = 9084 -> Microsoft.CodeAnalysis.CSharp.SyntaxKind
+override Microsoft.CodeAnalysis.CSharp.CSharpSyntaxRewriter.VisitValueConstraint(Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax! node) -> Microsoft.CodeAnalysis.SyntaxNode?
+override Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax.Accept(Microsoft.CodeAnalysis.CSharp.CSharpSyntaxVisitor! visitor) -> void
+override Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax.Accept<TResult>(Microsoft.CodeAnalysis.CSharp.CSharpSyntaxVisitor<TResult>! visitor) -> TResult?
+static Microsoft.CodeAnalysis.CSharp.SyntaxFactory.ValueConstraint(Microsoft.CodeAnalysis.SyntaxToken operatorToken, Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax! right) -> Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax!
+virtual Microsoft.CodeAnalysis.CSharp.CSharpSyntaxVisitor.VisitValueConstraint(Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax! node) -> void
+virtual Microsoft.CodeAnalysis.CSharp.CSharpSyntaxVisitor<TResult>.VisitValueConstraint(Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax! node) -> TResult?
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax.ArgumentList.get -> Microsoft.CodeAnalysis.CSharp.Syntax.BaseArgumentListSyntax?
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax.DotToken.get -> Microsoft.CodeAnalysis.SyntaxToken
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax.MemberName.get -> Microsoft.CodeAnalysis.SyntaxToken
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax.Update(Microsoft.CodeAnalysis.SyntaxToken dotToken, Microsoft.CodeAnalysis.SyntaxToken memberName, Microsoft.CodeAnalysis.CSharp.Syntax.BaseArgumentListSyntax? argumentList, Microsoft.CodeAnalysis.SyntaxToken arithmeticOperatorToken, Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax? operand, Microsoft.CodeAnalysis.SyntaxToken operatorToken, Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax! right) -> Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax!
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax.WithArgumentList(Microsoft.CodeAnalysis.CSharp.Syntax.BaseArgumentListSyntax? argumentList) -> Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax!
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax.WithDotToken(Microsoft.CodeAnalysis.SyntaxToken dotToken) -> Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax!
+Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax.WithMemberName(Microsoft.CodeAnalysis.SyntaxToken memberName) -> Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax!
+static Microsoft.CodeAnalysis.CSharp.SyntaxFactory.ValueConstraint(Microsoft.CodeAnalysis.SyntaxToken dotToken, Microsoft.CodeAnalysis.SyntaxToken memberName, Microsoft.CodeAnalysis.CSharp.Syntax.BaseArgumentListSyntax? argumentList, Microsoft.CodeAnalysis.SyntaxToken arithmeticOperatorToken, Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax? operand, Microsoft.CodeAnalysis.SyntaxToken operatorToken, Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax! right) -> Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax!
+static Microsoft.CodeAnalysis.CSharp.SyntaxFactory.ValueConstraint(Microsoft.CodeAnalysis.SyntaxToken memberName, Microsoft.CodeAnalysis.CSharp.Syntax.BaseArgumentListSyntax? argumentList, Microsoft.CodeAnalysis.SyntaxToken arithmeticOperatorToken, Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax? operand, Microsoft.CodeAnalysis.SyntaxToken operatorToken, Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax! right) -> Microsoft.CodeAnalysis.CSharp.Syntax.ValueConstraintSyntax!
+Microsoft.CodeAnalysis.CSharp.ValueParameterKind
+Microsoft.CodeAnalysis.CSharp.ValueParameterKind.Integer = 1 -> Microsoft.CodeAnalysis.CSharp.ValueParameterKind
+Microsoft.CodeAnalysis.CSharp.ValueParameterKind.None = 0 -> Microsoft.CodeAnalysis.CSharp.ValueParameterKind
+Microsoft.CodeAnalysis.CSharp.ValueParameterKind.Shape = 2 -> Microsoft.CodeAnalysis.CSharp.ValueParameterKind
+static Microsoft.CodeAnalysis.CSharp.CSharpExtensions.GetValueParameterKind(this Microsoft.CodeAnalysis.ITypeParameterSymbol! parameter) -> Microsoft.CodeAnalysis.CSharp.ValueParameterKind
+static Microsoft.CodeAnalysis.CSharp.CSharpExtensions.TryGetIntegerValue(this Microsoft.CodeAnalysis.ITypeSymbol! argument, out int value) -> bool
+static Microsoft.CodeAnalysis.CSharp.CSharpExtensions.TryGetShapeValue(this Microsoft.CodeAnalysis.ITypeSymbol! argument, out System.Collections.Immutable.ImmutableArray<int> dimensions) -> bool

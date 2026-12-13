@@ -619,7 +619,8 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                 var typeParameter1 = typeParameters1[i];
                 var typeParameter2 = typeParameters2[i];
 
-                if (!MemberSignatureComparer.HaveSameConstraints(typeParameter1, typeMap1, typeParameter2, typeMap2, typeComparison))
+                if (!MemberSignatureComparer.HaveSameConstraints(typeParameter1, typeMap1, typeParameter2, typeMap2, typeComparison) ||
+                    !ValueConstraint.HaveSameConstraints(implementation.DeclaringCompilation, typeParameter1, typeParameter2))
                 {
                     diagnostics.Add(ErrorCode.ERR_PartialMethodInconsistentConstraints, implementation.GetFirstLocation(), implementation, typeParameter2.Name);
                 }
@@ -667,6 +668,20 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             var (returnType, parameters, declaredConstraints) = MakeParametersAndBindReturnType(diagnostics);
 
             MethodSymbol? overriddenOrExplicitlyImplementedMethod = MethodChecks(returnType, parameters, diagnostics);
+
+            if (overriddenOrExplicitlyImplementedMethod is { Arity: > 0 } target && DeclaringCompilation.SupportsDependentTypes)
+            {
+                for (int i = 0; i < Arity; i++)
+                {
+                    var parameter = TypeParameters[i];
+                    var inherited = target.TypeParameters[i];
+                    if (ValueArgumentTypes.GetParameterKind(parameter) != ValueArgumentTypes.GetParameterKind(inherited))
+                        diagnostics.Add(ErrorCode.ERR_ValueOverrideMismatch, parameter.GetFirstLocation(), parameter.Name, inherited.Name, target);
+                    else if (ValueArgumentTypes.GetParameterKind(parameter) != ValueParameterKind.None &&
+                        DeclaringCompilation.ValueArguments.GetConstraints(parameter).IsDefault)
+                        diagnostics.Add(ErrorCode.ERR_InvalidValueConstraintMetadata, parameter.GetFirstLocation(), inherited.Name);
+                }
+            }
 
             if (!declaredConstraints.IsDefault && overriddenOrExplicitlyImplementedMethod is object)
             {

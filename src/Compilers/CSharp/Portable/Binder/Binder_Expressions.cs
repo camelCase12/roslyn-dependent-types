@@ -827,6 +827,12 @@ namespace Microsoft.CodeAnalysis.CSharp
                     case SyntaxKind.AwaitExpression:
                         return BindAwait((AwaitExpressionSyntax)node, diagnostics);
 
+                    case SyntaxKind.ValueTypeArgument:
+                        // Type arguments are never executable, even when a semantic
+                        // query is trying to recover a symbol in broken code.
+                        var valueArgument = BindValueTypeArgument(((ValueTypeArgumentSyntax)node).Expression, diagnostics);
+                        return new BoundTypeExpression(node, InUnsafeRegion, null, valueArgument.Type);
+
                     case SyntaxKind.OmittedArraySizeExpression:
                     case SyntaxKind.OmittedTypeArgument:
                     case SyntaxKind.ObjectInitializerExpression:
@@ -1827,6 +1833,13 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 if (current is InMethodBinder { IdentifierMap: { } identifierMap })
                 {
+                    // Constant expressions in type arguments cannot capture a primary
+                    // constructor parameter. IdentifierUsedAsValueFinder skips this subtree.
+                    if (Compilation.SupportsDependentTypes && id.FirstAncestorOrSelf<TypeArgumentListSyntax>() is not null)
+                    {
+                        return;
+                    }
+
                     // Assert that we can always figure out lookup mode from syntax
                     Debug.Assert(SyntaxFacts.IsInvoked(id) == invoked);
 
@@ -2192,6 +2205,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                         // The Type calculation for the node that we return here should be kept in sync with logic in BindLeftIdentifierOfPotentialColorColorMemberAccess.
                         return new BoundParameter(node, isInUnsafeRegion: InUnsafeRegion, parameter, hasErrors: isError);
                     }
+
+                case SymbolKind.TypeParameter when symbol is SourceTypeParameterSymbol { ValueParameterKind: not ValueParameterKind.None } valueParameter && !IsInsideNameof:
+                    return BindValueParameter(node, valueParameter, diagnostics, isError);
 
                 case SymbolKind.NamedType:
                 case SymbolKind.ErrorType:
@@ -7634,6 +7650,14 @@ namespace Microsoft.CodeAnalysis.CSharp
         private BoundExpression BindCheckedExpression(CheckedExpressionSyntax node, BindingDiagnosticBag diagnostics)
         {
             var binder = this.GetBinder(node);
+            if (binder is null && Compilation.SupportsDependentTypes &&
+                (node.FirstAncestorOrSelf<ValueTypeArgumentSyntax>() is not null || node.FirstAncestorOrSelf<ValueConstraintSyntax>() is not null))
+            {
+                // A constant in a signature has no executable binder map. Use the
+                // same overflow rules as LocalBinderFactory.VisitCheckedExpression.
+                binder = WithCheckedOrUncheckedRegion(node.Kind() == SyntaxKind.CheckedExpression);
+            }
+
             return binder.BindParenthesizedExpression(node.Expression, diagnostics);
         }
 
@@ -10012,6 +10036,15 @@ namespace Microsoft.CodeAnalysis.CSharp
             LookupResultKind lookupResult,
             bool hasErrors)
         {
+            // Properties cannot supply integer constants. Trying to bind the
+            // accessor of "Buffer<Size> Size" would demand its own signature.
+            if (Compilation.SupportsDependentTypes && IsBindingValueArgument(node) &&
+                receiver is not BoundTypeExpression { Type: SourceTypeParameterSymbol { ValueParameterKind: not ValueParameterKind.None } })
+            {
+                diagnostics.Add(ErrorCode.ERR_ValueArgumentRequired, node.Location, node);
+                return BadExpression(node, LookupResultKind.NotAValue, [propertySymbol]);
+            }
+
             ReportDiagnosticsIfObsolete(diagnostics, propertySymbol, node, hasBaseReceiver: receiver?.Kind == BoundKind.BaseReference);
 
             // Unsafe member access is checked on the accessor only to avoid duplicate diagnostics.

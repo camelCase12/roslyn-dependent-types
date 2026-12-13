@@ -34,6 +34,9 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
         private readonly LocalDeclarationKind _declarationKind;
         private readonly ScopedKind _scope;
 
+        // References in generic arguments are erased before the flow pass runs.
+        internal volatile bool ReadInValueArgument;
+
 #nullable enable
 
         private TypeWithAnnotations.Boxed? _type;

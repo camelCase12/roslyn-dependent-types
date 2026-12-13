@@ -8402,4 +8402,67 @@ To remove the warning, you can use /reference instead (set the Embed Interop Typ
   <data name="IDS_FeatureTypeParameterInferenceFromConstraints" xml:space="preserve">
     <value>type parameter inference from constraints</value>
   </data>
+  <data name="IDS_FeatureDependentTypes" xml:space="preserve">
+    <value>dependent types</value>
+  </data>
+  <data name="ERR_ValueParameterType" xml:space="preserve">
+    <value>A value parameter must be declared as 'const int' or 'const int[]'.</value>
+  </data>
+  <data name="ERR_ValueArgumentRequired" xml:space="preserve">
+    <value>Expected an integer constant or value parameter, but found '{0}'.</value>
+  </data>
+  <data name="ERR_ValueParameterAsType" xml:space="preserve">
+    <value>Value parameter '{0}' cannot be used as a type.</value>
+  </data>
+  <data name="ERR_ValueParameterConstraint" xml:space="preserve">
+    <value>A type constraint cannot be applied to value parameter '{0}'.</value>
+  </data>
+  <data name="ERR_ValueArgumentKind" xml:space="preserve">
+    <value>Argument '{0}' does not match parameter '{1}'. Expected {2}.</value>
+  </data>
+  <data name="ERR_DependentTypesRuntime" xml:space="preserve">
+    <value>Required type or member '{0}' is missing or invalid. Reference the dependent types runtime.</value>
+  </data>
+  <data name="ERR_ShapePrefix" xml:space="preserve">
+    <value>Only the first element of a shape may spread a shape parameter.</value>
+  </data>
+  <data name="ERR_ShapeRank" xml:space="preserve">
+    <value>A shape cannot have more than {0} dimensions.</value>
+  </data>
+  <data name="ERR_InconsistentDimension" xml:space="preserve">
+    <value>Cannot infer '{0}'. The arguments require both '{1}' and '{2}'.</value>
+  </data>
+  <data name="ERR_InvalidShapeDimension" xml:space="preserve">
+    <value>A shape dimension cannot be negative. Found '{0}'.</value>
+  </data>
+  <data name="ERR_InvalidValueConstraint" xml:space="preserve">
+    <value>Invalid value constraint. Use integer literals, value parameters, shape lengths or products, and integer arithmetic.</value>
+  </data>
+  <data name="ERR_ValueConstraintNotSatisfied" xml:space="preserve">
+    <value>Value constraint '{0}' is not satisfied. The two sides evaluate to {1} and {2}.</value>
+  </data>
+  <data name="ERR_ValueConstraintUnknown" xml:space="preserve">
+    <value>Cannot prove value constraint '{0}' for these arguments.</value>
+  </data>
+  <data name="ERR_ValueConstraintEvaluation" xml:space="preserve">
+    <value>Value constraint '{0}' overflows Int32 or divides by zero.</value>
+  </data>
+  <data name="ERR_InvalidValueConstraintMetadata" xml:space="preserve">
+    <value>Parameter '{0}' has an invalid or unsupported value constraint in metadata.</value>
+  </data>
+  <data name="ERR_ValueOverrideMismatch" xml:space="preserve">
+    <value>Value parameter '{0}' must have the same kind as '{1}' of method '{2}'.</value>
+  </data>
+  <data name="ERR_OperatorDimensionMismatch" xml:space="preserve">
+    <value>Operator '{0}' cannot combine '{1}' and '{2}'. Dimension '{3}' would have to be both '{4}' and '{5}'.</value>
+  </data>
+  <data name="ERR_ShapeIndexOutOfRange" xml:space="preserve">
+    <value>Index {0} in value constraint '{1}' is outside the shape.</value>
+  </data>
+  <data name="ERR_OpenValueExpression" xml:space="preserve">
+    <value>The expression '{0}' depends on an open value parameter. Declare a result parameter with 'where Result == {0}'.</value>
+  </data>
+  <data name="ERR_ExplicitValueRepresentation" xml:space="preserve">
+    <value>'{0}' is reserved for the runtime representation of value arguments. Use a constant or shape expression here.</value>
+  </data>
 </root>

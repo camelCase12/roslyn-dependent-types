@@ -199,12 +199,37 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
         }
 
+        // A constant in a type argument belongs to the signature and has no
+        // executable bound subtree. Rebind only for explicit semantic queries,
+        // using the same scope and constant rules as the original type binding.
+        private BoundExpression TryBindValueArgument(CSharpSyntaxNode node)
+        {
+            if (!_compilation.SupportsDependentTypes || node is not ExpressionSyntax expression)
+                return null;
+
+            if (node is not ValueTypeArgumentSyntax && node.Parent is not TypeArgumentListSyntax)
+            {
+                var parent = node.Parent;
+                while (parent is (ExpressionSyntax and not ValueTypeArgumentSyntax) or CollectionElementSyntax or ArgumentSyntax or BracketedArgumentListSyntax)
+                    parent = parent.Parent;
+
+                if (parent is not (ValueTypeArgumentSyntax or ValueConstraintSyntax))
+                    return null;
+            }
+
+            var binder = GetEnclosingBinder(GetAdjustedNodePosition(node));
+            return binder is null ? null : new LocalScopeBinder(binder).BindValueArgumentForSemanticModel(expression);
+        }
+
         internal override SymbolInfo GetSymbolInfoWorker(CSharpSyntaxNode node, SymbolInfoOptions options, CancellationToken cancellationToken = default(CancellationToken))
         {
             ValidateSymbolInfoOptions(options);
 
             // in case this is right side of a qualified name or member access (or part of a cref)
             node = SyntaxFactory.GetStandaloneNode(node);
+
+            if (TryBindValueArgument(node) is { } argument)
+                return GetSymbolInfoForNode(options, argument, argument, boundNodeForSyntacticParent: null, binderOpt: null);
 
             var model = this.GetMemberModel(node);
             SymbolInfo result;
@@ -306,6 +331,9 @@ namespace Microsoft.CodeAnalysis.CSharp
         {
             // in case this is right side of a qualified name or member access (or part of a cref)
             node = SyntaxFactory.GetStandaloneNode(node);
+
+            if (TryBindValueArgument(node) is { } argument)
+                return GetTypeInfoForNode(argument, argument, boundNodeForSyntacticParent: null);
 
             var model = this.GetMemberModel(node);
 
@@ -416,6 +444,9 @@ namespace Microsoft.CodeAnalysis.CSharp
         {
             // in case this is right side of a qualified name or member access
             node = SyntaxFactory.GetStandaloneNode(node);
+
+            if (TryBindValueArgument(node) is { ConstantValueOpt: { IsBad: false } constant })
+                return new Optional<object>(constant.Value);
 
             var model = this.GetMemberModel(node);
             return model == null ? default(Optional<object>) : model.GetConstantValueWorker(node, cancellationToken);

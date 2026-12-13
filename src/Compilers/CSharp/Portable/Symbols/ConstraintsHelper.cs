@@ -349,7 +349,8 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             SyntaxList<TypeParameterConstraintClauseSyntax> constraintClauses,
             BindingDiagnosticBag diagnostics)
         {
-            if (typeParameters.Length == 0 || constraintClauses.Count == 0)
+            if (typeParameters.Length == 0 || (constraintClauses.Count == 0 &&
+                !typeParameters.Any(static p => p is SourceTypeParameterSymbol { ValueParameterKind: not ValueParameterKind.None })))
             {
                 return ImmutableArray<ImmutableArray<TypeWithAnnotations>>.Empty;
             }
@@ -360,8 +361,10 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             withTypeParametersBinder = withTypeParametersBinder.WithAdditionalFlags(BinderFlags.GenericConstraintsClause | BinderFlags.SuppressConstraintChecks);
 
             ImmutableArray<TypeParameterConstraintClause> clauses;
-            clauses = withTypeParametersBinder.BindTypeParameterConstraintClauses(containingSymbol, typeParameters, typeParameterList, constraintClauses,
-                                                                diagnostics, performOnlyCycleSafeValidation: false);
+            clauses = constraintClauses.Count == 0
+                ? withTypeParametersBinder.GetDefaultTypeParameterConstraintClauses(typeParameterList, diagnostics)
+                : withTypeParametersBinder.BindTypeParameterConstraintClauses(containingSymbol, typeParameters, typeParameterList, constraintClauses,
+                    diagnostics, performOnlyCycleSafeValidation: false);
 
             if (clauses.All(clause => clause.ConstraintTypes.IsEmpty))
             {
@@ -734,10 +737,40 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
             foreach (var pair in diagnosticsBuilder)
             {
-                args.Diagnostics.Add(pair.UseSiteInfo, args.Location);
+                args.Diagnostics.Add(pair.UseSiteInfo, getDiagnosticLocation(type, pair, args.Location));
             }
 
             diagnosticsBuilder.Free();
+
+            // Most constraints use the historical declaration location. For value
+            // constraints on a signature, point at the offending argument when the
+            // constructed type can be matched directly to its syntax. Only walk the
+            // syntax tree on an error, never while checking a valid construction.
+            static Location getDiagnosticLocation(NamedTypeSymbol type, TypeParameterDiagnosticInfo pair, Location fallback)
+            {
+                if (pair.UseSiteInfo.DiagnosticInfo?.Code is not ((int)ErrorCode.ERR_ValueArgumentKind
+                    or (int)ErrorCode.ERR_ValueConstraintNotSatisfied or (int)ErrorCode.ERR_ValueConstraintUnknown
+                    or (int)ErrorCode.ERR_ValueConstraintEvaluation or (int)ErrorCode.ERR_ShapeIndexOutOfRange) ||
+                    fallback.SourceTree is not { } tree)
+                {
+                    return fallback;
+                }
+
+                var token = tree.GetRoot().FindToken(fallback.SourceSpan.Start);
+                var syntax = token.Parent switch
+                {
+                    MethodDeclarationSyntax method when method.Identifier == token => method.ReturnType,
+                    ParameterSyntax parameter when parameter.Identifier == token => parameter.Type,
+                    PropertyDeclarationSyntax property when property.Identifier == token => property.Type,
+                    VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax declaration } => declaration.Type,
+                    _ => null
+                };
+
+                return syntax is NameSyntax name && name.GetUnqualifiedName() is GenericNameSyntax generic &&
+                    generic.Identifier.ValueText == type.Name && generic.Arity == type.Arity && pair.TypeParameter.Ordinal < generic.Arity
+                    ? generic.TypeArgumentList.Arguments[pair.TypeParameter.Ordinal].Location
+                    : fallback;
+            }
 
 #nullable enable
             // we only check for distinct interfaces when the type is not from source, as we
@@ -953,6 +986,34 @@ hasRelatedInterfaces:
             ArrayBuilder<TypeParameterDiagnosticInfo> nullabilityDiagnosticsBuilderOpt,
             ref ArrayBuilder<TypeParameterDiagnosticInfo> useSiteDiagnosticsBuilder)
         {
+            if (args.CurrentCompilation is { } compilation &&
+                (compilation.SupportsDependentTypes || typeParameter.HasValueTypeConstraint) &&
+                !(containingSymbol is NamedTypeSymbol { Name: "Digit" or "Negative" or "Append" } runtimeType &&
+                    ValueArgumentTypes.IsRuntimeType(runtimeType)))
+            {
+                var expected = ValueArgumentTypes.GetParameterKind(typeParameter);
+                if (!compilation.SupportsDependentTypes && expected != ValueParameterKind.None)
+                {
+                    var unavailable = new CSDiagnosticInfo(ErrorCode.ERR_FeatureIsExperimental,
+                        MessageID.IDS_FeatureDependentTypes.Localize(), Feature.DependentTypes);
+                    diagnosticsBuilder.Add(new TypeParameterDiagnosticInfo(typeParameter, new UseSiteInfo<AssemblySymbol>(unavailable)));
+                    return false;
+                }
+
+                if (compilation.SupportsDependentTypes && expected != ValueArgumentTypes.GetArgumentKind(typeArgument.Type))
+                {
+                    var info = new CSDiagnosticInfo(ErrorCode.ERR_ValueArgumentKind, typeArgument.Type, typeParameter.Name,
+                        expected switch
+                        {
+                            ValueParameterKind.Integer => "const int",
+                            ValueParameterKind.Shape => "const int[]",
+                            _ => MessageID.IDS_SK_TYPE.Localize()
+                        });
+                    diagnosticsBuilder.Add(new TypeParameterDiagnosticInfo(typeParameter, new UseSiteInfo<AssemblySymbol>(info)));
+                    return false;
+                }
+            }
+
             if (typeArgument.Type.IsPointerOrFunctionPointer() || typeArgument.IsRestrictedType(ignoreSpanLikeTypes: true) || typeArgument.IsVoidType())
             {
                 // "The type '{0}' may not be used as a type argument"
@@ -1072,6 +1133,13 @@ hasRelatedInterfaces:
             }
 
             if (!CheckBasicConstraints(constructedContainingSymbol, in args, typeParameter, typeArgument, diagnosticsBuilder, nullabilityDiagnosticsBuilderOpt, ref useSiteDiagnosticsBuilder))
+            {
+                return false;
+            }
+
+            if (args.CurrentCompilation is { SupportsDependentTypes: true } compilation &&
+                ValueArgumentTypes.GetParameterKind(typeParameter) != ValueParameterKind.None &&
+                !ValueConstraint.Check(compilation, typeParameter, substitution, diagnosticsBuilder))
             {
                 return false;
             }

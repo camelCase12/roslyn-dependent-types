@@ -656,8 +656,8 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax
 
             if ((token.Parent is AssignmentExpressionSyntax && AssignmentTokenNeedsSeparator(token.Kind())) ||
                 (next.Parent is AssignmentExpressionSyntax && AssignmentTokenNeedsSeparator(next.Kind())) ||
-                (token.Parent is BinaryExpressionSyntax && BinaryTokenNeedsSeparator(token.Kind())) ||
-                (next.Parent is BinaryExpressionSyntax && BinaryTokenNeedsSeparator(next.Kind())))
+                (token.Parent is BinaryExpressionSyntax or ValueConstraintSyntax && BinaryTokenNeedsSeparator(token.Kind())) ||
+                (next.Parent is BinaryExpressionSyntax or ValueConstraintSyntax && BinaryTokenNeedsSeparator(next.Kind())))
             {
                 return true;
             }

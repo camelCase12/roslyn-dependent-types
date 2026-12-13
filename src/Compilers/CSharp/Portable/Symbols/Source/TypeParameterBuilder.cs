@@ -42,6 +42,19 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                 ToLocations(builders),
                 ToSyntaxRefs(builders));
 
+            if (builders.Count > 1 && _owner.DeclaringCompilation.SupportsDependentTypes)
+            {
+                for (int i = 1; i < builders.Count; i++)
+                {
+                    var other = (TypeParameterSyntax)builders[i]._syntaxRef.GetSyntax();
+                    if (ValueArgumentTypes.GetKind(other) != result.ValueParameterKind)
+                    {
+                        diagnostics.Add(ErrorCode.ERR_PartialWrongTypeParams, other.Location, _owner);
+                        break;
+                    }
+                }
+            }
+
             // SPEC: A type parameter [of a type] cannot have the same name as the type itself.
             if (result.Name == result.ContainingSymbol.Name)
             {

@@ -174,6 +174,12 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         public override void VisitNamedType(INamedTypeSymbol symbol)
         {
+            if (symbol is Symbols.PublicModel.Symbol { UnderlyingSymbol: NamedTypeSymbol value } &&
+                ValueArgumentTypes.IsRepresentationName(value.Name) && TryAddValueArgument(value))
+            {
+                return;
+            }
+
             if ((Format.CompilerInternalOptions & SymbolDisplayCompilerInternalOptions.IncludeFileLocalTypesPrefix) != 0
                 && symbol is Symbols.PublicModel.Symbol { UnderlyingSymbol: NamedTypeSymbol { } internalSymbol1 }
                 && internalSymbol1.GetFileLocalTypeMetadataNamePrefix() is { } fileLocalNamePrefix)
@@ -858,6 +864,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                         var typeParam = (ITypeParameterSymbol)typeArg;
 
                         AddTypeParameterVarianceIfNeeded(typeParam);
+                        if (typeParam is Symbols.PublicModel.Symbol { UnderlyingSymbol: TypeParameterSymbol parameter } &&
+                            SymbolEqualityComparer.Default.Equals(typeParam.ContainingSymbol, owner))
+                            AddValueParameterType(parameter);
 
                         visitor = this.NotFirstVisitor;
                     }
@@ -895,7 +904,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                     {
                         var typeParam = (ITypeParameterSymbol)typeArg;
 
-                        if (TypeParameterHasConstraints(typeParam))
+                        if (TypeParameterHasConstraints(typeParam) &&
+                            !(typeParam is Symbols.PublicModel.Symbol { UnderlyingSymbol: TypeParameterSymbol parameter } &&
+                              ValueArgumentTypes.GetParameterKind(parameter) != ValueParameterKind.None))
                         {
                             AddSpace();
                             AddKeyword(SyntaxKind.WhereKeyword);

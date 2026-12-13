@@ -476,6 +476,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         stack.Push(aliasQualifiedNameSyntax.Name);
                         break;
                     case SyntaxKind.IdentifierName:
+                    case SyntaxKind.ValueTypeArgument:
                     case SyntaxKind.OmittedTypeArgument:
                     case SyntaxKind.PredefinedType:
                         break;

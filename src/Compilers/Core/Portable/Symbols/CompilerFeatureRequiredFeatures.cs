@@ -14,4 +14,5 @@ internal enum CompilerFeatureRequiredFeatures
     RequiredMembers = 1 << 1,
     UserDefinedCompoundAssignmentOperators = 1 << 2,
     ClosedClasses = 1 << 3,
+    DependentTypes = 1 << 4,
 }

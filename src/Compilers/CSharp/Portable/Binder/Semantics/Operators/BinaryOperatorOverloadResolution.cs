@@ -1511,6 +1511,8 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             void inferTypeArgumentsAndRemoveInapplicableToReceiverType(BinaryOperatorKind kind, BoundExpression left, BoundExpression right, ArrayBuilder<BinaryOperatorSignature> operators, ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo)
             {
+                DiagnosticInfo? dimensionError = null;
+                int dimensionFailures = 0;
                 for (int i = operators.Count - 1; i >= 0; i--)
                 {
                     var candidate = operators[i];
@@ -1575,12 +1577,29 @@ namespace Microsoft.CodeAnalysis.CSharp
                                 }
                             }
 
+                            if (constraintFailureDiagnosticsOpt is [{ UseSiteInfo.DiagnosticInfo: { } failure }] &&
+                                failure.Code is (int)ErrorCode.ERR_ValueConstraintNotSatisfied or (int)ErrorCode.ERR_ValueConstraintUnknown
+                                    or (int)ErrorCode.ERR_ValueConstraintEvaluation or (int)ErrorCode.ERR_ShapeIndexOutOfRange)
+                            {
+                                dimensionError = failure;
+                                dimensionFailures++;
+                            }
+
                             constraintFailureDiagnosticsOpt?.Free();
+                        }
+                        else if (inferenceResult.ValueArgumentDiagnostics is { IsDefaultOrEmpty: false } errors)
+                        {
+                            dimensionError = errors[0].UseSiteInfo.DiagnosticInfo;
+                            dimensionFailures++;
                         }
                     }
 
                     operators.RemoveAt(i);
                 }
+
+                // Do not prefer one of multiple incompatible shape overloads.
+                if (operators.IsEmpty && dimensionFailures == 1)
+                    result.ValueArgumentError = dimensionError;
             }
 
             bool isApplicableToReceiver(in BinaryOperatorSignature candidate, BoundExpression left, BoundExpression right, ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo)

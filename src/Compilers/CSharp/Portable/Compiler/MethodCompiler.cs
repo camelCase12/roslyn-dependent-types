@@ -2208,6 +2208,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                             case MemberBindingExpressionSyntax:
                             case BaseExpressionColonSyntax:
                             case NameEqualsSyntax:
+                            case TypeArgumentListSyntax: // Value arguments must be constant and cannot capture parameters.
                             case TypeParameterConstraintClauseSyntax:
                             case AliasQualifiedNameSyntax:
                                 // These nodes do not have anything interesting for us

@@ -402,6 +402,46 @@
         <target state="translated">L'attribut AsyncMethodBuilder n'est pas autorisé pour les méthodes anonymes sans type de retour explicite.</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_DependentTypesRuntime">
+        <source>Required type or member '{0}' is missing or invalid. Reference the dependent types runtime.</source>
+        <target state="new">Required type or member '{0}' is missing or invalid. Reference the dependent types runtime.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_ExplicitValueRepresentation">
+        <source>'{0}' is reserved for the runtime representation of value arguments. Use a constant or shape expression here.</source>
+        <target state="new">'{0}' is reserved for the runtime representation of value arguments. Use a constant or shape expression here.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_InconsistentDimension">
+        <source>Cannot infer '{0}'. The arguments require both '{1}' and '{2}'.</source>
+        <target state="new">Cannot infer '{0}'. The arguments require both '{1}' and '{2}'.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_InvalidShapeDimension">
+        <source>A shape dimension cannot be negative. Found '{0}'.</source>
+        <target state="new">A shape dimension cannot be negative. Found '{0}'.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_InvalidValueConstraint">
+        <source>Invalid value constraint. Use integer literals, value parameters, shape lengths or products, and integer arithmetic.</source>
+        <target state="new">Invalid value constraint. Use integer literals, value parameters, shape lengths or products, and integer arithmetic.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_InvalidValueConstraintMetadata">
+        <source>Parameter '{0}' has an invalid or unsupported value constraint in metadata.</source>
+        <target state="new">Parameter '{0}' has an invalid or unsupported value constraint in metadata.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_OpenValueExpression">
+        <source>The expression '{0}' depends on an open value parameter. Declare a result parameter with 'where Result == {0}'.</source>
+        <target state="new">The expression '{0}' depends on an open value parameter. Declare a result parameter with 'where Result == {0}'.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_OperatorDimensionMismatch">
+        <source>Operator '{0}' cannot combine '{1}' and '{2}'. Dimension '{3}' would have to be both '{4}' and '{5}'.</source>
+        <target state="new">Operator '{0}' cannot combine '{1}' and '{2}'. Dimension '{3}' would have to be both '{4}' and '{5}'.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_RequiresUnsafeExplicitlyImplementingSafe">
         <source>Unsafe member '{0}' cannot implement safe member '{1}'</source>
         <target state="translated">Le membre non sécurisé « {0} » ne peut pas implémenter le membre sécurisé « {1} »</target>
@@ -2597,6 +2637,21 @@
         <target state="translated">'{0}' ne peut pas être sealed, car l'enregistrement contenant n'est pas sealed.</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_ShapeIndexOutOfRange">
+        <source>Index {0} in value constraint '{1}' is outside the shape.</source>
+        <target state="new">Index {0} in value constraint '{1}' is outside the shape.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_ShapePrefix">
+        <source>Only the first element of a shape may spread a shape parameter.</source>
+        <target state="new">Only the first element of a shape may spread a shape parameter.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_ShapeRank">
+        <source>A shape cannot have more than {0} dimensions.</source>
+        <target state="new">A shape cannot have more than {0} dimensions.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_SignatureMismatchInRecord">
         <source>Record member '{0}' must return '{1}'.</source>
         <target state="translated">Le membre d'enregistrement '{0}' doit retourner '{1}'.</target>
@@ -2937,6 +2992,46 @@
         <target state="translated">Impossible d’utiliser l’objet 'this' avant l’affectation de tous ses champs. Envisagez de mettre à jour vers la version de langage '{0}' pour définir automatiquement les champs non attribués par défaut.</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_ValueArgumentKind">
+        <source>Argument '{0}' does not match parameter '{1}'. Expected {2}.</source>
+        <target state="new">Argument '{0}' does not match parameter '{1}'. Expected {2}.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_ValueArgumentRequired">
+        <source>Expected an integer constant or value parameter, but found '{0}'.</source>
+        <target state="new">Expected an integer constant or value parameter, but found '{0}'.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_ValueConstraintEvaluation">
+        <source>Value constraint '{0}' overflows Int32 or divides by zero.</source>
+        <target state="new">Value constraint '{0}' overflows Int32 or divides by zero.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_ValueConstraintNotSatisfied">
+        <source>Value constraint '{0}' is not satisfied. The two sides evaluate to {1} and {2}.</source>
+        <target state="new">Value constraint '{0}' is not satisfied. The two sides evaluate to {1} and {2}.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_ValueConstraintUnknown">
+        <source>Cannot prove value constraint '{0}' for these arguments.</source>
+        <target state="new">Cannot prove value constraint '{0}' for these arguments.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_ValueOverrideMismatch">
+        <source>Value parameter '{0}' must have the same kind as '{1}' of method '{2}'.</source>
+        <target state="new">Value parameter '{0}' must have the same kind as '{1}' of method '{2}'.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_ValueParameterAsType">
+        <source>Value parameter '{0}' cannot be used as a type.</source>
+        <target state="new">Value parameter '{0}' cannot be used as a type.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_ValueParameterConstraint">
+        <source>A type constraint cannot be applied to value parameter '{0}'.</source>
+        <target state="new">A type constraint cannot be applied to value parameter '{0}'.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_ValueParameterSameNameAsExtensionParameter">
         <source>'value': an automatically-generated parameter name conflicts with an extension parameter name</source>
         <target state="translated">« valeur » : un nom de paramètre automatiquement généré est en conflit avec un nom de paramètre d’extension</target>
@@ -2945,6 +3040,11 @@
       <trans-unit id="ERR_ValueParameterSameNameAsExtensionTypeParameter">
         <source>'value': an automatically-generated parameter name conflicts with an extension type parameter name</source>
         <target state="translated">« valeur » : un nom de paramètre automatiquement généré est en conflit avec un nom de paramètre de type d’extension</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_ValueParameterType">
+        <source>A value parameter must be declared as 'const int' or 'const int[]'.</source>
+        <target state="new">A value parameter must be declared as 'const int' or 'const int[]'.</target>
         <note />
       </trans-unit>
       <trans-unit id="ERR_VariableDeclarationNamedField">
@@ -3035,6 +3135,11 @@
       <trans-unit id="IDS_FeatureCovariantReturnsForOverrides">
         <source>covariant returns</source>
         <target state="translated">retours covariants</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="IDS_FeatureDependentTypes">
+        <source>dependent types</source>
+        <target state="new">dependent types</target>
         <note />
       </trans-unit>
       <trans-unit id="IDS_FeatureDiscards">

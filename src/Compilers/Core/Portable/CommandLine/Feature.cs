@@ -31,6 +31,8 @@ internal static class Feature
     internal const string ExperimentalDataSectionStringLiterals = "experimental-data-section-string-literals";
     internal const string TypeParameterInferenceFromConstraints = "type-parameter-inference-from-constraints";
 
+    internal const string DependentTypes = "dependent-types";
+
     // For testing
     internal const string Experiment = "Experiment";
     internal const string Test = "Test";

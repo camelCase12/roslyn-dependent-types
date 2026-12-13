@@ -332,6 +332,12 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 if (symbol.IsType)
                 {
+                    if (syntax is IdentifierNameSyntax { Parent: not TypeArgumentListSyntax } &&
+                        symbol.TypeWithAnnotations.DefaultType is SourceTypeParameterSymbol { ValueParameterKind: not ValueParameterKind.None } valueParameter)
+                    {
+                        diagnostics.Add(ErrorCode.ERR_ValueParameterAsType, syntax.Location, valueParameter.Name);
+                    }
+
                     // Obsolete alias targets are reported in UnwrapAlias, but if it was a type (not an
                     // alias to a type) we report the obsolete type here.
                     symbol.TypeWithAnnotations.ReportDiagnosticsIfObsolete(this, syntax, diagnostics);
@@ -484,6 +490,10 @@ namespace Microsoft.CodeAnalysis.CSharp
                             diagnostics,
                             basesBeingResolved,
                             suppressUseSiteDiagnostics));
+
+                case SyntaxKind.ValueTypeArgument:
+                    return WithValueArgumentBases(basesBeingResolved).BindValueTypeArgument(
+                        ((ValueTypeArgumentSyntax)syntax).Expression, diagnostics);
 
                 case SyntaxKind.OmittedTypeArgument:
                     {
@@ -1391,11 +1401,66 @@ namespace Microsoft.CodeAnalysis.CSharp
                 ? this.WithAdditionalFlags(BinderFlags.SuppressUnsafeDiagnostics)
                 : this;
 
+            if (typeArgument is IdentifierNameSyntax or QualifiedNameSyntax && Compilation.SupportsDependentTypes)
+            {
+                // Type lookup wins existing ambiguities. Only fall back to a constant
+                // expression if a name failed to bind as a type.
+                var typeDiagnostics = BindingDiagnosticBag.GetInstance(diagnostics);
+                var type = binder.BindType(typeArgument, typeDiagnostics, basesBeingResolved);
+                if (type.Type.IsErrorType())
+                {
+                    var valueDiagnostics = BindingDiagnosticBag.GetInstance(diagnostics);
+                    var value = binder.WithValueArgumentBases(basesBeingResolved).BindValueArgumentConstant(typeArgument, valueDiagnostics);
+                    if (value is null or BoundBadExpression { Symbols: [PropertySymbol] })
+                    {
+                        typeDiagnostics.Free();
+                        diagnostics.AddRangeAndFree(valueDiagnostics);
+                        return TypeWithAnnotations.Create(CreateErrorType(typeArgument.ToString()));
+                    }
+
+                    if (GetIntegerConstant(value) is int constant)
+                    {
+                        typeDiagnostics.Free();
+                        NoteValueArgumentReads(value);
+                        diagnostics.AddRangeAndFree(valueDiagnostics);
+                        return TypeWithAnnotations.Create(Compilation.ValueArguments.GetInteger(constant, typeArgument, diagnostics));
+                    }
+
+                    if (!value.HasErrors && value is BoundLocal or BoundFieldAccess or BoundParameter or BoundPropertyAccess)
+                    {
+                        typeDiagnostics.Free();
+                        diagnostics.AddRangeAndFree(valueDiagnostics);
+                        diagnostics.Add(ErrorCode.ERR_ValueArgumentRequired, typeArgument.Location, typeArgument);
+                        return TypeWithAnnotations.Create(CreateErrorType(typeArgument.ToString()));
+                    }
+
+                    valueDiagnostics.Free();
+                }
+
+                diagnostics.AddRangeAndFree(typeDiagnostics);
+                return checkRepresentation(type);
+            }
+
             var arg = typeArgument.Kind() == SyntaxKind.OmittedTypeArgument
                 ? TypeWithAnnotations.Create(UnboundArgumentErrorTypeSymbol.Instance)
                 : binder.BindType(typeArgument, diagnostics, basesBeingResolved);
 
-            return arg;
+            return Compilation.SupportsDependentTypes && typeArgument is NameSyntax ? checkRepresentation(arg) : arg;
+
+            // Accept representations constructed by the binder, never markers
+            // written directly as type arguments. Append<Empty, N> would otherwise
+            // bypass the proof that N is nonnegative, including through an alias.
+            TypeWithAnnotations checkRepresentation(TypeWithAnnotations argument)
+            {
+                if (argument.Type is NamedTypeSymbol named && ValueArgumentTypes.IsRepresentationName(named.Name) &&
+                    ValueArgumentTypes.IsRuntimeType(named))
+                {
+                    diagnostics.Add(ErrorCode.ERR_ExplicitValueRepresentation, typeArgument.Location, typeArgument);
+                    return TypeWithAnnotations.Create(CreateErrorType(typeArgument.ToString()));
+                }
+
+                return argument;
+            }
         }
 
         /// <remarks>

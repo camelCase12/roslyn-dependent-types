@@ -66,6 +66,19 @@ namespace Microsoft.CodeAnalysis.CSharp
                     Debug.Assert(ordinal >= 0);
                     Debug.Assert(ordinal < n);
 
+                    if (clause.Constraints is [ValueConstraintSyntax predicate])
+                    {
+                        if (!performOnlyCycleSafeValidation)
+                        {
+                            if (isForOverride || !ValueConstraint.TryBind(typeParameters[ordinal], predicate, out _))
+                                diagnostics.Add(ErrorCode.ERR_InvalidValueConstraint, clause.Location);
+                            else if (Compilation.ValueArguments.ConstraintConstructor is null)
+                                diagnostics.Add(ErrorCode.ERR_DependentTypesRuntime, clause.Location, ValueArgumentTypes.NamespaceName + "ValueConstraintAttribute");
+                        }
+
+                        continue;
+                    }
+
                     (TypeParameterConstraintClause constraintClause, ArrayBuilder<TypeConstraintSyntax>? typeConstraintNodes) = this.BindTypeParameterConstraints(typeParameterList.Parameters[ordinal], clause, isForOverride, diagnostics);
                     if (results[ordinal] == null)
                     {
@@ -94,10 +107,16 @@ namespace Microsoft.CodeAnalysis.CSharp
             // Add default values for type parameters without constraint clauses.
             for (int i = 0; i < n; i++)
             {
-                if (results[i] == null)
+                var parameter = typeParameterList.Parameters[i];
+                if (parameter.ConstKeyword != default && results[i] != null)
                 {
-                    results[i] = GetDefaultTypeParameterConstraintClause(typeParameterList.Parameters[i], isForOverride);
+                    diagnostics.Add(ErrorCode.ERR_ValueParameterConstraint, parameter.Identifier.GetLocation(), parameter.Identifier.ValueText);
+                    syntaxNodes[i]?.Free();
+                    syntaxNodes[i] = null;
+                    results[i] = null;
                 }
+
+                results[i] ??= GetDefaultTypeParameterConstraintClause(parameter, performOnlyCycleSafeValidation ? null : diagnostics, isForOverride);
             }
 
             RemoveInvalidConstraints(typeParameters, results!, syntaxNodes, performOnlyCycleSafeValidation, diagnostics);
@@ -362,20 +381,48 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
         }
 
-        internal ImmutableArray<TypeParameterConstraintClause> GetDefaultTypeParameterConstraintClauses(TypeParameterListSyntax typeParameterList)
+        internal ImmutableArray<TypeParameterConstraintClause> GetDefaultTypeParameterConstraintClauses(TypeParameterListSyntax typeParameterList, BindingDiagnosticBag? diagnostics = null)
         {
             var builder = ArrayBuilder<TypeParameterConstraintClause>.GetInstance(typeParameterList.Parameters.Count);
 
             foreach (TypeParameterSyntax typeParameterSyntax in typeParameterList.Parameters)
             {
-                builder.Add(GetDefaultTypeParameterConstraintClause(typeParameterSyntax));
+                builder.Add(GetDefaultTypeParameterConstraintClause(typeParameterSyntax, diagnostics));
             }
 
             return builder.ToImmutableAndFree();
         }
 
-        private TypeParameterConstraintClause GetDefaultTypeParameterConstraintClause(TypeParameterSyntax typeParameterSyntax, bool isForOverride = false)
+        private TypeParameterConstraintClause GetDefaultTypeParameterConstraintClause(
+            TypeParameterSyntax typeParameterSyntax, BindingDiagnosticBag? diagnostics, bool isForOverride = false)
         {
+            if (!isForOverride && typeParameterSyntax.ConstKeyword != default)
+            {
+                var kind = ValueArgumentTypes.GetKind(typeParameterSyntax);
+                if (kind == ValueParameterKind.None || typeParameterSyntax.VarianceKeyword != default)
+                {
+                    diagnostics?.Add(ErrorCode.ERR_ValueParameterType, typeParameterSyntax.Location);
+                    return TypeParameterConstraintClause.Empty;
+                }
+
+                // The first pass computes only constraint kinds. Looking up the interface
+                // during that pass could introduce a cycle in source-defined constraints.
+                var types = ImmutableArray<TypeWithAnnotations>.Empty;
+                if (diagnostics is not null)
+                {
+                    var contract = Compilation.ValueArguments.GetInterface(kind, typeParameterSyntax, diagnostics);
+                    if (!contract.IsErrorType())
+                    {
+                        _ = GetWellKnownTypeMember(Compilation,
+                            WellKnownMember.System_Runtime_CompilerServices_CompilerFeatureRequiredAttribute__ctor,
+                            diagnostics, typeParameterSyntax.Location);
+                    }
+                    types = ImmutableArray.Create(TypeWithAnnotations.Create(contract));
+                }
+
+                return TypeParameterConstraintClause.Create(TypeParameterConstraintKind.ValueType, types);
+            }
+
             return isForOverride || AreNullableAnnotationsEnabled(typeParameterSyntax.Identifier) ? TypeParameterConstraintClause.Empty : TypeParameterConstraintClause.ObliviousNullabilityIfReferenceType;
         }
 

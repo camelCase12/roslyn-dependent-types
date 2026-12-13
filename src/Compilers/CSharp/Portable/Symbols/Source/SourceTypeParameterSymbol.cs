@@ -27,6 +27,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
         private readonly ImmutableArray<Location> _locations;
         private readonly string _name;
         private readonly short _ordinal;
+        internal readonly ValueParameterKind ValueParameterKind;
 
         private SymbolCompletionState _state;
         private CustomAttributesBag<CSharpAttributeData> _lazyCustomAttributesBag;
@@ -40,6 +41,11 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             _ordinal = (short)ordinal;
             _locations = locations;
             _syntaxRefs = syntaxRefs;
+            if (syntaxRefs[0].SyntaxTree.Options is CSharpParseOptions { SupportsDependentTypes: true } &&
+                syntaxRefs[0].GetSyntax() is TypeParameterSyntax parameter)
+            {
+                ValueParameterKind = ValueArgumentTypes.GetKind(parameter);
+            }
         }
 
         public override ImmutableArray<Location> Locations
@@ -393,6 +399,29 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             }
 
             var compilation = DeclaringCompilation;
+            if (ValueParameterKind != ValueParameterKind.None)
+            {
+                // A compiler unaware of value predicates must not silently accept a
+                // call based on CLR interface constraints alone.
+                AddSynthesizedAttribute(ref attributes, compilation.TrySynthesizeAttribute(
+                    WellKnownMember.System_Runtime_CompilerServices_CompilerFeatureRequiredAttribute__ctor,
+                    ImmutableArray.Create(new TypedConstant(compilation.GetSpecialType(SpecialType.System_String),
+                        TypedConstantKind.Primitive, nameof(CompilerFeatureRequiredFeatures.DependentTypes))),
+                    isOptionalUse: true));
+
+                var predicates = compilation.ValueArguments.GetConstraints(this);
+                foreach (var predicate in predicates.NullToEmpty())
+                {
+                    var constructor = compilation.ValueArguments.ConstraintConstructor;
+                    if (constructor is not null)
+                    {
+                        var value = new TypedConstant(compilation.GetSpecialType(SpecialType.System_String),
+                            TypedConstantKind.Primitive, predicate.Encode());
+                        AddSynthesizedAttribute(ref attributes, SynthesizedAttributeData.Create(compilation, constructor, [value], []));
+                    }
+                }
+            }
+
             if (compilation.ShouldEmitNullableAttributes(this))
             {
                 AddSynthesizedAttribute(
@@ -409,6 +438,13 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             var attribute = arguments.Attribute;
             Debug.Assert(!attribute.HasErrors);
             Debug.Assert(arguments.SymbolPart == AttributeLocation.None);
+
+            if (DeclaringCompilation.SupportsDependentTypes &&
+                attribute.AttributeClass is { Name: "ValueConstraintAttribute" } type && ValueArgumentTypes.IsRuntimeType(type))
+            {
+                arguments.Diagnostics.DiagnosticBag.Add(ErrorCode.ERR_ExplicitReservedAttr, arguments.AttributeSyntaxOpt.Location,
+                    ValueArgumentTypes.NamespaceName + "ValueConstraintAttribute");
+            }
 
             ReportExplicitUseOfReservedAttributes(in arguments,
                 permitted: ReservedAttributes.DynamicAttribute
@@ -1010,7 +1046,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
         /// method that the owner method is overriding, the corresponding type
         /// parameter on that method is used. Otherwise, the result is null.
         /// </summary>
-        private TypeParameterSymbol OverriddenTypeParameter
+        internal TypeParameterSymbol OverriddenTypeParameter
         {
             get
             {

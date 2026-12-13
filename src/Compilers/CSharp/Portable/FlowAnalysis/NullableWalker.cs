@@ -4103,11 +4103,12 @@ namespace Microsoft.CodeAnalysis.CSharp
                         // to go back through and reanalyze the arguments to the BoundCall with the proper substitutions for
                         // X and Y.
                         //
-                        // Note: the language requires (and our conversion logic ensures) that the creation method has the
-                        // same arity as the collection type.  So in order to get the final creation method we just need to
-                        // take the final collection type and use its type arguments to re-construct the creation method.
-
+                        // Keep any inferred collection length when rebuilding the method with
+                        // the final nullable annotations of the collection type.
                         var allTypeArguments = ((NamedTypeSymbol)collectionFinalType).GetAllTypeArgumentsNoUseSiteDiagnostics();
+                        if (call.Method.Arity == allTypeArguments.Length + 1)
+                            allTypeArguments = allTypeArguments.Add(call.Method.TypeArgumentsWithAnnotations.Last());
+
                         Debug.Assert(allTypeArguments.Length == call.Method.Arity, "Guaranteed by GetCollectionBuilderMethods");
 
                         var constructed = call.Method.Arity == 0 ? call.Method : call.Method.ConstructedFrom.Construct(allTypeArguments);

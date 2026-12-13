@@ -56,9 +56,18 @@ internal partial class Binder
         /// <returns>Returns true if the result was set and <see cref="OperatorResolutionForReporting"/> took ownership of the result.</returns>
         public bool SaveResult(BinaryOperatorOverloadResolutionResult result, bool isExtension)
         {
-            if (result.Results.IsEmpty)
+            if (result.Results.IsEmpty && result.ValueArgumentError is null)
             {
                 return false;
+            }
+
+            // A later scope with applicable candidates takes precedence over a
+            // recorded inference failure, including when resolution is ambiguous.
+            if (isExtension && _extensionResult is BinaryOperatorOverloadResolutionResult { ValueArgumentError: not null } prior &&
+                result.Results.Any(static r => r.Kind == OperatorAnalysisResultKind.Applicable))
+            {
+                prior.Free();
+                _extensionResult = null;
             }
 
             return SaveResult(result, ref isExtension ? ref _extensionResult : ref _nonExtensionResult);
@@ -84,6 +93,17 @@ internal partial class Binder
             if (resultToUse is null)
             {
                 return false;
+            }
+
+            if (resultToUse is BinaryOperatorOverloadResolutionResult { Results.IsEmpty: true, ValueArgumentError: { } error })
+            {
+                var target = nodeToReport(node);
+                if (error.Code == (int)ErrorCode.ERR_InconsistentDimension && error.Arguments is [var name, var first, var second])
+                    Error(diagnostics, ErrorCode.ERR_OperatorDimensionMismatch, target, target.ToString(), leftDisplay, rightDisplay!, name, first, second);
+                else
+                    diagnostics.Add(error, target.GetLocation() ?? node.GetLocation());
+
+                return true;
             }
 
             var results = ArrayBuilder<(MethodSymbol?, OperatorAnalysisResultKind)>.GetInstance();
@@ -180,6 +200,9 @@ internal partial class Binder
                         break;
 
                     case BinaryOperatorOverloadResolutionResult r2:
+                        if (r2.ValueArgumentError is not null)
+                            bestKind = OperatorAnalysisResultKind.Inapplicable;
+
                         foreach (var res in r2.Results)
                         {
                             if (res.Signature.Method is null)

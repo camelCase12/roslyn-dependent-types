@@ -28,6 +28,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
         private readonly SyntaxFactoryContext _syntaxFactoryContext; // Fields are resettable.
         private readonly ContextAwareSyntax _syntaxFactory; // Has context, the fields of which are resettable.
 
+        private readonly bool _supportsDependentTypes;
         private int _recursionDepth;
         private TerminatorState _termState; // Resettable
 
@@ -42,6 +43,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
             : base(lexer, lexerMode, oldTree, changes, allowModeReset: false,
                 preLexIfNotIncremental: true, cancellationToken: cancellationToken)
         {
+            _supportsDependentTypes = lexer.Options.SupportsDependentTypes;
             _syntaxFactoryContext = new SyntaxFactoryContext();
             _syntaxFactory = new ContextAwareSyntax(_syntaxFactoryContext);
         }
@@ -2236,7 +2238,8 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
             return
                 this.CurrentToken.ContextualKind == SyntaxKind.WhereKeyword &&
                 this.PeekToken(1).Kind == SyntaxKind.IdentifierToken &&
-                this.PeekToken(2).Kind == SyntaxKind.ColonToken;
+                (this.PeekToken(2).Kind == SyntaxKind.ColonToken ||
+                    (_supportsDependentTypes && IsValueConstraintStart(PeekToken(2).Kind)));
         }
 
         private void ParseTypeParameterConstraintClauses(SyntaxListBuilder list)
@@ -2253,6 +2256,9 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
             var name = !IsTrueIdentifier()
                 ? this.AddError(this.CreateMissingIdentifierName(), ErrorCode.ERR_IdentifierExpected)
                 : this.ParseIdentifierName();
+
+            if (_supportsDependentTypes && IsValueConstraintStart(CurrentToken.Kind))
+                return ParseValueConstraint(where, name);
 
             var colon = this.EatToken(SyntaxKind.ColonToken);
 
@@ -6149,10 +6155,13 @@ parse_member_name:;
 
             // possible attributes.
             // Variance.
+            if (_supportsDependentTypes && CurrentToken.Kind == SyntaxKind.OpenBracketToken)
+                return IsPossibleAttributeDeclaration();
+
             if (this.CurrentToken.Kind is SyntaxKind.OpenBracketToken or SyntaxKind.InKeyword or SyntaxKind.OutKeyword)
                 return true;
 
-            return IsTrueIdentifier();
+            return IsTrueIdentifier() || (_supportsDependentTypes && CurrentToken.Kind == SyntaxKind.ConstKeyword);
         }
 
         private TypeParameterSyntax ParseTypeParameter()
@@ -6172,13 +6181,15 @@ parse_member_name:;
                 return _syntaxFactory.TypeParameter(
                     attrs,
                     varianceKeyword: null,
+                    constKeyword: null,
+                    type: null,
                     this.AddError(CreateMissingIdentifierToken(), ErrorCode.ERR_IdentifierExpected));
             }
 
-            return _syntaxFactory.TypeParameter(
-                attrs,
-                this.CurrentToken.Kind is SyntaxKind.InKeyword or SyntaxKind.OutKeyword ? EatToken() : null,
-                this.ParseIdentifierToken());
+            var variance = CurrentToken.Kind is SyntaxKind.InKeyword or SyntaxKind.OutKeyword ? EatToken() : null;
+            var constKeyword = _supportsDependentTypes && CurrentToken.Kind == SyntaxKind.ConstKeyword ? EatToken() : null;
+            var type = constKeyword is null ? null : ParseType();
+            return _syntaxFactory.TypeParameter(attrs, variance, constKeyword, type, ParseIdentifierToken());
         }
 
         // Parses the parts of the names between Dots and ColonColons.
@@ -6386,6 +6397,18 @@ parse_member_name:;
             do
             {
                 this.EatToken();
+
+                if (_supportsDependentTypes && IsValueTypeArgumentStart())
+                {
+                    if (!ScanValueTypeArgument())
+                    {
+                        greaterThanToken = null;
+                        return ScanTypeFlags.NotType;
+                    }
+
+                    lastScannedType = ScanTypeFlags.NonGenericTypeOrExpression;
+                    continue;
+                }
 
                 // Type arguments cannot contain attributes, so if this is an open square, we early out and assume it is not a type argument
                 if (this.CurrentToken.Kind == SyntaxKind.OpenBracketToken)
@@ -6678,6 +6701,12 @@ parse_member_name:;
         // Parses the individual generic parameter/arguments in a name.
         private TypeSyntax ParseTypeArgument()
         {
+            if (_supportsDependentTypes && IsValueTypeArgumentStart())
+            {
+                // Stop before a closing '>' (including the '>>' of nested generics).
+                return _syntaxFactory.ValueTypeArgument(ParseSubExpression(Precedence.Shift));
+            }
+
             var attrs = default(SyntaxList<AttributeListSyntax>);
             if (this.CurrentToken.Kind == SyntaxKind.OpenBracketToken && this.PeekToken(1).Kind != SyntaxKind.CloseBracketToken)
             {

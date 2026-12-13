@@ -1170,7 +1170,8 @@ outerDefault:
             // This is specifying an impossible condition; the member lookup algorithm has already filtered
             // out methods from the method group that have the wrong generic arity.
 
-            Debug.Assert(typeArguments.Count == 0 || typeArguments.Count == member.GetMemberArityIncludingExtension());
+            Debug.Assert(typeArguments.Count == 0 || typeArguments.Count == member.GetMemberArityIncludingExtension() ||
+                (Compilation.SupportsDependentTypes && member.IsExtensionBlockMember() && typeArguments.Count == member.GetMemberArity()));
 
             // Second, we need to determine if the method is applicable in its normal form or its expanded form.
             bool disallowExpandedNonArrayParams = (options & Options.DisallowExpandedNonArrayParams) != 0;
@@ -4294,8 +4295,24 @@ outerDefault:
                 {
                     if (typeArgumentsBuilder.Count > 0)
                     {
-                        // generic type arguments explicitly specified at call-site:
+                        // For matrix.At<1, 2>(), the receiver fixes the extension
+                        // parameters. The explicit list supplies only method values.
+                        // A full argument list still follows the ordinary C# rule.
                         typeArguments = typeArgumentsBuilder.ToImmutable();
+                        if (isExtensionBlockMember && typeArguments.Length != member.GetMemberArityIncludingExtension())
+                        {
+                            var prefix = arguments.IncludesReceiverAsArgument && arguments.Arguments.Count > 0
+                                ? MethodTypeInferrer.InferTypeArgumentsFromReceiverType(member.ContainingType, arguments.Arguments[0],
+                                    Compilation, _binder.Conversions, ref useSiteInfo)
+                                : default;
+                            if (prefix.IsDefault || prefix.Any(static t => !t.HasType))
+                            {
+                                return new MemberResolutionResult<TMember>(member, leastOverriddenMember,
+                                    MemberAnalysisResult.TypeInferenceExtensionInstanceArgumentFailed(), hasTypeArgumentInferredFromFunctionType: false);
+                            }
+
+                            typeArguments = prefix.Concat(typeArguments);
+                        }
                     }
                     else
                     {
@@ -4484,7 +4501,7 @@ outerDefault:
             }
 
             hasTypeArgumentsInferredFromFunctionType = false;
-            error = MemberAnalysisResult.TypeInferenceFailed();
+            error = MemberAnalysisResult.TypeInferenceFailed(inferenceResult.ValueArgumentDiagnostics);
             return default(ImmutableArray<TypeWithAnnotations>);
         }
 

@@ -3669,7 +3669,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
         private MembersAndInitializers? BuildMembersAndInitializers(BindingDiagnosticBag diagnostics)
         {
-            var declaredMembersAndInitializers = getDeclaredMembersAndInitializers();
+            var declaredMembersAndInitializers = GetDeclaredMembersAndInitializers();
             if (declaredMembersAndInitializers is null)
             {
                 // Another thread completed the work before this one
@@ -3687,37 +3687,50 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             }
 
             return membersAndInitializersBuilder.ToReadOnlyAndFree(this, declaredMembersAndInitializers);
+        }
 
-            DeclaredMembersAndInitializers? getDeclaredMembersAndInitializers()
+        // Looking up a size constant in an extension's receiver must not force the
+        // container to synthesize implementations of that same extension. Only
+        // explicitly declared fields and nested types are relevant at this point.
+        internal ImmutableArray<Symbol> GetValueArgumentMembers(string name)
+        {
+            var declared = GetDeclaredMembersAndInitializers();
+            if (declared is null)
+                return GetMembers(name);
+
+            var fields = declared.GetNonTypeMembers(this).WhereAsArray(static (member, name) => member is FieldSymbol && member.Name == name, name);
+            return fields.Concat(GetTypeMembers(name).Cast<NamedTypeSymbol, Symbol>());
+        }
+
+        private DeclaredMembersAndInitializers? GetDeclaredMembersAndInitializers()
+        {
+            var declaredMembersAndInitializers = _lazyDeclaredMembersAndInitializers;
+            if (declaredMembersAndInitializers != DeclaredMembersAndInitializers.UninitializedSentinel)
             {
-                var declaredMembersAndInitializers = _lazyDeclaredMembersAndInitializers;
-                if (declaredMembersAndInitializers != DeclaredMembersAndInitializers.UninitializedSentinel)
-                {
-                    return declaredMembersAndInitializers;
-                }
-
-                if (Volatile.Read(ref _lazyMembersAndInitializers) is not null)
-                {
-                    // We're previously computed declared members and already cleared them out
-                    // No need to compute them again
-                    return null;
-                }
-
-                var diagnostics = BindingDiagnosticBag.GetInstance();
-                declaredMembersAndInitializers = buildDeclaredMembersAndInitializers(diagnostics);
-
-                var alreadyKnown = Interlocked.CompareExchange(ref _lazyDeclaredMembersAndInitializers, declaredMembersAndInitializers, DeclaredMembersAndInitializers.UninitializedSentinel);
-                if (alreadyKnown != DeclaredMembersAndInitializers.UninitializedSentinel)
-                {
-                    diagnostics.Free();
-                    return alreadyKnown;
-                }
-
-                AddDeclarationDiagnostics(diagnostics);
-                diagnostics.Free();
-
                 return declaredMembersAndInitializers;
             }
+
+            if (Volatile.Read(ref _lazyMembersAndInitializers) is not null)
+            {
+                // We previously computed declared members and already cleared them out
+                // No need to compute them again
+                return null;
+            }
+
+            var diagnostics = BindingDiagnosticBag.GetInstance();
+            declaredMembersAndInitializers = buildDeclaredMembersAndInitializers(diagnostics);
+
+            var alreadyKnown = Interlocked.CompareExchange(ref _lazyDeclaredMembersAndInitializers, declaredMembersAndInitializers, DeclaredMembersAndInitializers.UninitializedSentinel);
+            if (alreadyKnown != DeclaredMembersAndInitializers.UninitializedSentinel)
+            {
+                diagnostics.Free();
+                return alreadyKnown;
+            }
+
+            AddDeclarationDiagnostics(diagnostics);
+            diagnostics.Free();
+
+            return declaredMembersAndInitializers;
 
             // Builds explicitly declared members (as opposed to synthesized members).
             // This should not attempt to bind any method parameters as that would cause

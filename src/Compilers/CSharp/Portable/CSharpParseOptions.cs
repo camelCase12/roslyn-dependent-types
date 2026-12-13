@@ -270,6 +270,9 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
         }
 
+        internal bool SupportsDependentTypes
+            => LanguageVersion >= LanguageVersion.Preview && HasFeature(Feature.DependentTypes);
+
         internal bool IsFeatureEnabled(MessageID feature)
         {
             string? featureFlag = feature.RequiredFeature();

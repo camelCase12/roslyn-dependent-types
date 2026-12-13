@@ -338,9 +338,9 @@ namespace Microsoft.CodeAnalysis.CSharp
             return new MemberAnalysisResult(MemberResolutionKind.InaccessibleTypeArgument);
         }
 
-        public static MemberAnalysisResult TypeInferenceFailed()
+        public static MemberAnalysisResult TypeInferenceFailed(ImmutableArray<TypeParameterDiagnosticInfo> diagnostics = default)
         {
-            return new MemberAnalysisResult(MemberResolutionKind.TypeInferenceFailed);
+            return new MemberAnalysisResult(MemberResolutionKind.TypeInferenceFailed, constraintFailureDiagnosticsOpt: diagnostics);
         }
 
         public static MemberAnalysisResult TypeInferenceExtensionInstanceArgumentFailed()

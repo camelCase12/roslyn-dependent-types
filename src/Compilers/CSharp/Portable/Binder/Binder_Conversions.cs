@@ -1372,7 +1372,13 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     var namedType = (NamedTypeSymbol)@this._targetType;
 
-                    var collectionBuilderMethods = @this._binder.GetCollectionBuilderMethods(@this._node.Syntax, namedType, @this._diagnostics, forParams: false);
+                    // A fixed-length collection expression can supply one final
+                    // const int argument to a collection builder. A spread may
+                    // have a runtime length even when its type has a Count.
+                    int? elementCount = @this._binder.Compilation.SupportsDependentTypes && !@this._node.HasSpreadElements(out _, out _)
+                        ? @this._node.Elements.Length : null;
+                    var collectionBuilderMethods = @this._binder.GetCollectionBuilderMethods(
+                        @this._node.Syntax, namedType, @this._diagnostics, forParams: false, elementCount);
                     if (collectionBuilderMethods.IsEmpty)
                         return default;
 
@@ -1516,7 +1522,8 @@ namespace Microsoft.CodeAnalysis.CSharp
             SyntaxNode syntax,
             NamedTypeSymbol namedType,
             BindingDiagnosticBag diagnostics,
-            bool forParams)
+            bool forParams,
+            int? elementCount = null)
         {
             bool result = namedType.HasCollectionBuilderAttribute(out TypeSymbol? builderType, out string? methodName);
             Debug.Assert(result);
@@ -1560,6 +1567,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 var readOnlySpanType = Compilation.GetWellKnownType(WellKnownType.System_ReadOnlySpan_T);
 
                 var result = ArrayBuilder<MethodSymbol>.GetInstance();
+                bool foundSizedBuilder = false;
                 foreach (var candidate in builderType.GetMembers(methodName))
                 {
                     if (candidate is not MethodSymbol { IsStatic: true } method)
@@ -1578,10 +1586,10 @@ namespace Microsoft.CodeAnalysis.CSharp
                         continue;
                     }
 
-                    if (method.Arity != allTypeArguments.Length)
-                    {
+                    bool acceptsCount = elementCount.HasValue && method.Arity == allTypeArguments.Length + 1 &&
+                        ValueArgumentTypes.GetParameterKind(method.TypeParameters.Last()) == ValueParameterKind.Integer;
+                    if (!acceptsCount && (foundSizedBuilder || method.Arity != allTypeArguments.Length))
                         continue;
-                    }
 
                     // Last parameter must be some ReadOnlySpan<T>
                     if (method.Parameters is not [.., { RefKind: RefKind.None, Type: NamedTypeSymbol parameterType }]
@@ -1601,11 +1609,23 @@ namespace Microsoft.CodeAnalysis.CSharp
                     }
 
                     MethodSymbol methodWithTargetTypeParameters; // builder method substituted with type parameters from target type
-                    if (allTypeArguments.Length > 0)
+                    if (method.Arity > 0)
                     {
                         var allTypeParameters = TypeMap.TypeParametersAsTypeSymbolsWithAnnotations(targetType.OriginalDefinition.GetAllTypeParameters());
+                        var arguments = allTypeArguments;
+                        if (acceptsCount)
+                        {
+                            var count = Compilation.ValueArguments.GetInteger(elementCount.GetValueOrDefault(), syntax, diagnostics);
+                            if (count.IsErrorType())
+                                continue;
+
+                            var value = TypeWithAnnotations.Create(count);
+                            arguments = arguments.Add(value);
+                            allTypeParameters = allTypeParameters.Add(value);
+                        }
+
                         methodWithTargetTypeParameters = method.OriginalDefinition.Construct(allTypeParameters);
-                        method = method.Construct(allTypeArguments);
+                        method = method.Construct(arguments);
                     }
                     else
                     {
@@ -1631,8 +1651,15 @@ namespace Microsoft.CodeAnalysis.CSharp
                             continue;
                     }
 
-                    useSiteInfo.AddDiagnostics(candidateUseSiteInfo.Diagnostics);
+                    // Prefer builders accepting the count for fixed-length literals.
+                    // Keep the ordinary arity for spreads and params collections.
+                    if (acceptsCount && !foundSizedBuilder)
+                    {
+                        result.Clear();
+                        foundSizedBuilder = true;
+                    }
 
+                    useSiteInfo.AddDiagnostics(candidateUseSiteInfo.Diagnostics);
                     result.Add(method);
 
                     // Can early-exit in the params case at this point as there can only be one such creation method with

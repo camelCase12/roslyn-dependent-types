@@ -2299,7 +2299,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         private void ReportIfUnused(LocalSymbol symbol, bool assigned)
         {
-            if (!_usedVariables.Contains(symbol))
+            if (!_usedVariables.Contains(symbol) && symbol is not SourceLocalSymbol { ReadInValueArgument: true })
             {
                 if (symbol.DeclarationKind != LocalDeclarationKind.PatternVariable && !string.IsNullOrEmpty(symbol.Name)) // avoid diagnostics for parser-inserted names
                 {

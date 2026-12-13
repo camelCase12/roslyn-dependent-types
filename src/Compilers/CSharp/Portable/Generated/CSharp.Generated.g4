@@ -202,11 +202,11 @@ type_parameter_list
   ;
 
 type_parameter
-  : attribute_list* ('in' | 'out')? identifier_token
+  : attribute_list* ('in' | 'out')? 'const'? type? identifier_token
   ;
 
 type_parameter_constraint_clause
-  : 'where' identifier_name ':' type_parameter_constraint (',' type_parameter_constraint)*
+  : 'where' identifier_name ':'? type_parameter_constraint (',' type_parameter_constraint)*
   ;
 
 type_parameter_constraint
@@ -215,6 +215,7 @@ type_parameter_constraint
   | constructor_constraint
   | default_constraint
   | type_constraint
+  | value_constraint
   ;
 
 allows_constraint_clause
@@ -244,6 +245,15 @@ default_constraint
 
 type_constraint
   : type
+  ;
+
+value_constraint
+  : '.'? identifier_token? base_argument_list? ('*' | '+' | '-' | '/' | '%')? expression? ('==' | '!=' | '<' | '<=' | '>' | '>=') expression
+  ;
+
+base_argument_list
+  : argument_list
+  | bracketed_argument_list
   ;
 
 operator_declaration
@@ -379,6 +389,7 @@ type
   | ref_type
   | scoped_type
   | tuple_type
+  | value_type_argument
   ;
 
 array_type
@@ -459,6 +470,10 @@ tuple_type
 
 tuple_element
   : type identifier_token?
+  ;
+
+value_type_argument
+  : expression
   ;
 
 statement
@@ -1767,11 +1782,6 @@ punctuation_token
   | ']'
   | '{'
   | '}'
-  ;
-
-base_argument_list
-  : argument_list
-  | bracketed_argument_list
   ;
 
 base_cref_parameter_list
