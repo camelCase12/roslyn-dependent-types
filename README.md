@@ -1,3 +1,61 @@
+# Dependent types for C#
+
+This experimental Roslyn fork makes integers and shapes part of a C# type. Declare a dimension once in a generic signature and the compiler checks that every use agrees, even across assemblies.
+
+```csharp
+using Tensors;
+
+Tensor<int, [2, 3]> a = [1, 2, 3, 4, 5, 6];
+Tensor<int, [3, 2]> b = [7, 8, 9, 10, 11, 12];
+
+var product = a * b;                  // Tensor<int, [2, 2]>
+int entry = product.At<1, 0>();       // 139
+var column = product.Reshape<[4, 1]>();
+```
+
+Try `a * a` and the compiler points to the `*` token.
+
+```text
+CS9421: Operator '*' cannot combine 'Tensor<int, [2, 3]>' and 'Tensor<int, [2, 3]>'. Dimension 'N' would have to be both '3' and '2'.
+```
+
+## Run the example
+
+From the root of a checkout on Linux, run one command.
+
+```bash
+./samples/DependentTypes/demo.sh
+```
+
+The script uses Bash, Python 3 and curl. It finds or installs the pinned .NET toolchain, builds this compiler and runs the example. The first run needs network access and several GB of disk space.
+
+## How it works
+
+The [tensor library](samples/DependentTypes/Tensors/Tensor.cs) declares the multiplication rule in C#. A repeated `N` requires matching inner dimensions. A shared `..Batch` allows the same method to handle matrices and batches.
+
+```csharp
+public static Tensor<T, [..Batch, M, P]> MatMul<T, const int[] Batch, const int M, const int N, const int P>(
+    this Tensor<T, [..Batch, M, N]> left,
+    Tensor<T, [..Batch, N, P]> right)
+    where T : INumber<T>
+```
+
+The signature above omits the body. Other libraries can use the same features. For example, `where Total == M + N` lets the compiler infer a concatenated buffer's size. A predicate such as `where I < Width` can reject an invalid index at the call site.
+
+The feature is opt-in with `/langversion:preview /features:dependent-types`. Its scope is signed integers, shapes of up to 32 nonnegative dimensions and a bounded set of proofs. Raw input lengths still need validation. The stock C# compiler and IDEs do not support this syntax. This experiment has no official C# release assignment.
+
+- [Run the demo, tests and benchmarks](samples/DependentTypes/README.md)
+- [Read the type rules and metadata design](docs/compilers/dependent-types.md)
+- [Explore the compiler tests](src/Compilers/CSharp/Test/CSharp16/DependentTypesTests.cs)
+- [See six invalid tensor operations](samples/DependentTypes/Invalid/Program.cs)
+
+Development happens on `dependent-types`. The `main` branch follows [dotnet/roslyn](https://github.com/dotnet/roslyn). The fork uses the [MIT license](License.txt).
+
+---
+
+<details>
+<summary>Upstream Roslyn README and upstream build status</summary>
+
 <p align="center">
 <img width="450" src="https://user-images.githubusercontent.com/46729679/109719841-17b7dd00-7b5e-11eb-8f5e-87eb2d4d1be9.png" alt="Roslyn logo">
 </p>
@@ -86,3 +144,5 @@ Visit [Roslyn Architecture Overview](https://docs.microsoft.com/en-us/dotnet/csh
 ### .NET Foundation
 
 This project is part of the [.NET Foundation](http://www.dotnetfoundation.org/projects) along with other projects like [the .NET Runtime](https://github.com/dotnet/runtime/).
+
+</details>
