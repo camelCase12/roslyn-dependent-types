@@ -69,6 +69,11 @@ run_compiler_tests() (
         # restore local and use the installed JIT without Native AOT packs.
         export RestoreSources="$NUGET_PACKAGES" UseSharedCompilation=false DOTNET_CLI_USE_MSBUILD_SERVER=0
         export CustomBeforeMicrosoftCommonTargets="$root/tools/TempPathTestHost.targets"
+        # The file-based test host inherits Directory.Build.props from its
+        # source directory. Keep it outside the sample's project hierarchy.
+        core_cache=$(mktemp -d /tmp/roslyn-core.XXXXXXXX)
+        trap 'rm -rf -- "$core_cache"' EXIT
+        export XDG_CACHE_HOME="$core_cache"
     fi
     # Roslyn's TooDeepObjectInitializer and code-generation stress tests expect
     # an insufficient-stack diagnostic. A Linux 8 MiB stack can fit their input.
